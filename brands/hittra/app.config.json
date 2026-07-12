@@ -1,0 +1,90 @@
+{
+  "brand": {
+    "name": "Hittra",
+    "toolTitle": "Hittra Social Generator",
+    "logo": "brands/hittra/assets/hittra-logo.svg",
+    "favicon": "brands/hittra/assets/hittra-favicon.svg",
+    "exportPrefix": "hittra"
+  },
+  "defaults": {
+    "layout": "thought-leadership",
+    "format": "square"
+  },
+  "templates": {
+    "basePath": "brands/hittra/templates",
+    "layouts": [
+      { "key": "thought-leadership", "title": "Thought Leadership" },
+      { "key": "venture-spotlight", "title": "Venture Spotlight" },
+      { "key": "growth-metrics", "title": "Growth Metrics" },
+      { "key": "team-culture", "title": "Team Culture" },
+      { "key": "conversion", "title": "Conversion" },
+      { "key": "visual-story", "title": "Visual Story" },
+      { "key": "photo-collage", "title": "Photo Collage" },
+      { "key": "tips-tricks", "title": "Tips & Tricks" },
+      { "key": "process-timeline", "title": "Process / Timeline" }
+    ]
+  },
+  "formats": [
+    { "key": "square", "label": "Vierkant", "dims": "1080x1080", "w": 1080, "h": 1080 },
+    { "key": "portrait", "label": "Portret", "dims": "1080x1350", "w": 1080, "h": 1350 },
+    { "key": "story", "label": "Story", "dims": "1080x1920", "w": 1080, "h": 1920 },
+    { "key": "landscape", "label": "Landscape", "dims": "1200x630", "w": 1200, "h": 630 },
+    { "key": "twitter", "label": "X / Twitter", "dims": "1600x900", "w": 1600, "h": 900 },
+    { "key": "banner", "label": "LinkedIn cover", "dims": "1584x396", "w": 1584, "h": 396 }
+  ],
+  "textSelector": ".canvas [data-generator-text], .canvas .eyebrow, .canvas .title, .canvas .body, .canvas .quote-text, .canvas .byline, .canvas .role, .canvas .tag, .canvas .mono",
+  "logoSelector": ".canvas [data-generator-logo], .canvas img[src*=\"logo\"]",
+  "designSystem": {
+    "colors": {
+      "rust": "#A8543C",
+      "dark": "#1D1D1C",
+      "stone": "#CFCEC7",
+      "offwhite": "#F5F5F5",
+      "textSoft": "#4B5563"
+    },
+    "presets": {
+      "brand": {
+        "label": "Brand",
+        "note": "paper + accent",
+        "colors": { "rust": "#A8543C", "dark": "#1D1D1C", "stone": "#CFCEC7", "offwhite": "#F5F5F5", "textSoft": "#4B5563" }
+      },
+      "dark": {
+        "label": "Dark",
+        "note": "hero / CTA",
+        "colors": { "rust": "#A8543C", "dark": "#111110", "stone": "#6B6A66", "offwhite": "#1D1D1C", "textSoft": "#CFCEC7" }
+      },
+      "editorial": {
+        "label": "Editorial",
+        "note": "white card",
+        "colors": { "rust": "#8C4632", "dark": "#1D1D1C", "stone": "#B0B0AA", "offwhite": "#FFFFFF", "textSoft": "#4B5563" }
+      },
+      "quiet": {
+        "label": "Quiet",
+        "note": "soft",
+        "colors": { "rust": "#703828", "dark": "#1D1D1C", "stone": "#B0B0AA", "offwhite": "#F5F5F5", "textSoft": "#6B7280" }
+      }
+    },
+    "brandColors": [
+      { "label": "Accent", "color": "#A8543C" },
+      { "label": "Accent deep", "color": "#8C4632" },
+      { "label": "Accent darker", "color": "#703828" },
+      { "label": "Dark", "color": "#1D1D1C" },
+      { "label": "Stone", "color": "#CFCEC7" },
+      { "label": "Offwhite", "color": "#F5F5F5" },
+      { "label": "White", "color": "#FFFFFF" },
+      { "label": "Text soft", "color": "#4B5563" }
+    ],
+    "domainColors": [
+      { "label": "Strategie", "color": "#A8543C" },
+      { "label": "Content", "color": "#8C4632" },
+      { "label": "SEO", "color": "#703828" },
+      { "label": "Design", "color": "#542A1E" },
+      { "label": "People", "color": "#B0B0AA" }
+    ],
+    "imageFilter": {
+      "default": "brand"
+    },
+    "accentWeight": 8,
+    "cornerStyle": "sharp"
+  }
+}

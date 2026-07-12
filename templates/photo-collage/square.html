@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Photo Collage · Vierkant (1080×1080)</title>
+<link rel="icon" href="../../assets/hittra-favicon.svg">
+<link rel="stylesheet" href="../../styles.css?v=6">
+<script src="../../image-slot.js?v=3" defer></script>
+</head>
+<body>
+<div class="stage">
+  <div class="canvas" data-layout="photo-collage" data-format="square"
+       style="width:1080px;height:1080px">
+    
+<div style="position:absolute;left:0;top:0;right:0;bottom:0;display:grid;grid-template-columns:1.4fr 1fr;grid-template-rows:1fr 1fr;gap:4px;background:var(--color-dark);">
+  <div class="photo-frame right" style="position:relative;grid-row:1/-1;">
+    <image-slot id="pc-square-1" shape="rect" style="width:100%;height:100%;" placeholder="HEROFOTO"></image-slot>
+    <div style="position:absolute;left:24px;bottom:24px;"><div class="tag" style="font-size:9px;color:var(--color-white);background:rgba(29,29,28,0.85);padding:8px 12px;display:inline-block;">SCHETSEN</div></div>
+  </div>
+  <div style="position:relative;">
+    <image-slot id="pc-square-2" shape="rect" style="width:100%;height:100%;" placeholder="DETAIL"></image-slot>
+    <div style="position:absolute;left:20px;bottom:20px;"><div class="tag" style="font-size:9px;color:var(--color-white);background:rgba(29,29,28,0.85);padding:8px 12px;display:inline-block;">SPARREN</div></div>
+  </div>
+  <div style="position:relative;">
+    <image-slot id="pc-square-3" shape="rect" style="width:100%;height:100%;" placeholder="DETAIL"></image-slot>
+    <div style="position:absolute;left:20px;bottom:20px;"><div class="tag" style="font-size:9px;color:var(--color-white);background:rgba(29,29,28,0.85);padding:8px 12px;display:inline-block;">SCHERP</div></div>
+  </div>
+</div>
+<div style="position:absolute;left:32px;top:32px;display:flex;align-items:center;gap:14px;">
+  <span class="eyebrow boxed-dark" style="font-size:13px;">BACKSTAGE</span>
+</div>
+<div style="position:absolute;right:32px;top:32px;"><img src="../../assets/hittra-logo.svg" alt="Hittra" style="height:36px;filter:brightness(0) invert(1);opacity:1;display:block;"></div>
+<div style="position:absolute;right:32px;bottom:32px;background:var(--color-offwhite);padding:24px 28px;max-width:520px;">
+  <div class="title" style="font-size:32px;line-height:1;">Een dag op basecamp.</div>
+  <div class="body" style="font-size:14px;margin-top:10px;">Drie momenten uit ons atelier — schetsen, sparren, scherp krijgen.</div>
+  <div class="tag" style="font-size:9px;margin-top:14px;">HITTRA STUDIO</div>
+</div>
+  </div>
+</div>
+<script src="../../scale.js?v=4"></script>
+</body>
+</html>

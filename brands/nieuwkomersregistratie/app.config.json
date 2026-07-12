@@ -1,0 +1,88 @@
+{
+  "brand": {
+    "name": "Nieuwkomersregistratie",
+    "toolTitle": "Nieuwkomersregistratie Social Generator",
+    "logo": "brands/nieuwkomersregistratie/assets/logo-nkr.svg",
+    "headerLogo": "brands/nieuwkomersregistratie/assets/logo-nkr-white.svg",
+    "favicon": "brands/nieuwkomersregistratie/assets/icon-nkr-green.svg",
+    "exportPrefix": "nieuwkomersregistratie"
+  },
+  "defaults": {
+    "layout": "aankondiging-module",
+    "format": "square"
+  },
+  "templates": {
+    "basePath": "brands/nieuwkomersregistratie/templates",
+    "layouts": [
+      { "key": "aankondiging-module", "title": "Aankondiging · module" },
+      { "key": "bewonersdossier", "title": "Feature · bewonersdossier" },
+      { "key": "testimonial-portret", "title": "Testimonial · portret" },
+      { "key": "statistiek-proof", "title": "Statistiek · proof point" },
+      { "key": "veiligheid-voorop", "title": "Veiligheid voorop" },
+      { "key": "kennis-tips", "title": "Kennis · 3 tips" },
+      { "key": "webinar-demo", "title": "Webinar · demo" },
+      { "key": "vacature-foto", "title": "Vacature · foto" }
+    ]
+  },
+  "formats": [
+    { "key": "square", "label": "Vierkant", "dims": "1080x1080", "w": 1080, "h": 1080 },
+    { "key": "portrait", "label": "Portret", "dims": "1080x1350", "w": 1080, "h": 1350 },
+    { "key": "story", "label": "Story", "dims": "1080x1920", "w": 1080, "h": 1920 },
+    { "key": "landscape", "label": "Landscape", "dims": "1200x630", "w": 1200, "h": 630 },
+    { "key": "twitter", "label": "X / Twitter", "dims": "1600x900", "w": 1600, "h": 900 },
+    { "key": "banner", "label": "LinkedIn cover", "dims": "1584x396", "w": 1584, "h": 396 }
+  ],
+  "textSelector": ".canvas [data-generator-text], .canvas .eyebrow, .canvas .title, .canvas .body, .canvas .quote-text, .canvas .byline, .canvas .role, .canvas .tag",
+  "logoSelector": ".canvas [data-generator-logo], .canvas img[src*=\"logo-nkr\"]",
+  "designSystem": {
+    "colors": {
+      "rust": "#748063",
+      "dark": "#5F5143",
+      "stone": "#E5E7EB",
+      "offwhite": "#F9FAFB",
+      "textSoft": "#374151"
+    },
+    "presets": {
+      "brand": {
+        "label": "Merk",
+        "note": "salie + taupe",
+        "colors": { "rust": "#748063", "dark": "#5F5143", "stone": "#E5E7EB", "offwhite": "#F9FAFB", "textSoft": "#374151" }
+      },
+      "sage": {
+        "label": "Salie",
+        "note": "groen vlak",
+        "colors": { "rust": "#EBB841", "dark": "#FFFFFF", "stone": "#B0B79C", "offwhite": "#748063", "textSoft": "#F4F5F1" }
+      },
+      "taupe": {
+        "label": "Taupe",
+        "note": "vertrouwen",
+        "colors": { "rust": "#EBB841", "dark": "#FFFFFF", "stone": "#748063", "offwhite": "#5F5143", "textSoft": "#F4F5F1" }
+      },
+      "clean": {
+        "label": "Helder",
+        "note": "wit",
+        "colors": { "rust": "#748063", "dark": "#5F5143", "stone": "#E5E7EB", "offwhite": "#FFFFFF", "textSoft": "#374151" }
+      }
+    },
+    "brandColors": [
+      { "label": "Saliegroen", "color": "#748063" },
+      { "label": "Salie donker", "color": "#5C6651" },
+      { "label": "Taupe", "color": "#5F5143" },
+      { "label": "Goud", "color": "#EBB841" },
+      { "label": "Goud donker", "color": "#A07C1A" },
+      { "label": "Tekst", "color": "#374151" },
+      { "label": "Achtergrond", "color": "#F9FAFB" },
+      { "label": "Wit", "color": "#FFFFFF" }
+    ],
+    "domainColors": [
+      { "label": "Platform", "color": "#748063" },
+      { "label": "Vertrouwen", "color": "#5F5143" },
+      { "label": "Binnenkort", "color": "#EBB841" }
+    ],
+    "imageFilter": {
+      "default": "soft"
+    },
+    "accentWeight": 6,
+    "cornerStyle": "rounded"
+  }
+}

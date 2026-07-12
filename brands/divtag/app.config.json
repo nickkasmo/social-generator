@@ -1,0 +1,87 @@
+{
+  "brand": {
+    "name": "Divtag",
+    "toolTitle": "Divtag Social Generator",
+    "logo": "brands/divtag/assets/divtag-lockup-black.svg",
+    "favicon": "brands/divtag/assets/divtag-icon.svg",
+    "exportPrefix": "divtag"
+  },
+  "defaults": {
+    "layout": "quote",
+    "format": "square"
+  },
+  "templates": {
+    "basePath": "brands/divtag/templates",
+    "layouts": [
+      { "key": "quote", "title": "Quote" },
+      { "key": "vacature", "title": "Vacature" },
+      { "key": "cijfer", "title": "Cijfer" },
+      { "key": "techtip", "title": "Tech Tip" },
+      { "key": "case", "title": "Case Study" },
+      { "key": "beforeafter", "title": "Before / After" },
+      { "key": "team", "title": "Team Portret" },
+      { "key": "event", "title": "Event" },
+      { "key": "poster", "title": "Poster" },
+      { "key": "quoteportret", "title": "Quote + Portret" },
+      { "key": "werkwijze", "title": "Werkwijze" },
+      { "key": "koffie", "title": "Loop Binnen" }
+    ]
+  },
+  "formats": [
+    { "key": "square", "label": "Vierkant", "dims": "1080x1080", "w": 1080, "h": 1080 },
+    { "key": "portrait", "label": "Portret", "dims": "1080x1350", "w": 1080, "h": 1350 },
+    { "key": "story", "label": "Story", "dims": "1080x1920", "w": 1080, "h": 1920 },
+    { "key": "landscape", "label": "Landscape", "dims": "1200x630", "w": 1200, "h": 630 },
+    { "key": "twitter", "label": "X / Twitter", "dims": "1600x900", "w": 1600, "h": 900 },
+    { "key": "banner", "label": "LinkedIn cover", "dims": "1584x396", "w": 1584, "h": 396 }
+  ],
+  "textSelector": ".canvas [data-generator-text], .canvas .eyebrow, .canvas .title, .canvas .body, .canvas .quote-text, .canvas .byline, .canvas .role, .canvas .tag, .canvas .mono",
+  "logoSelector": ".canvas [data-generator-logo], .canvas img[src*=\"lockup\"], .canvas img[src*=\"logo\"]",
+  "designSystem": {
+    "colors": {
+      "rust": "#F61736",
+      "dark": "#000000",
+      "stone": "#E7EAEE",
+      "offwhite": "#EDEDE9",
+      "textSoft": "#3A3A3A"
+    },
+    "presets": {
+      "brand": {
+        "label": "Brand",
+        "note": "sand + red",
+        "colors": { "rust": "#F61736", "dark": "#000000", "stone": "#E7EAEE", "offwhite": "#EDEDE9", "textSoft": "#3A3A3A" }
+      },
+      "dark": {
+        "label": "Dark",
+        "note": "black surface",
+        "colors": { "rust": "#F61736", "dark": "#FFFFFF", "stone": "#334155", "offwhite": "#000000", "textSoft": "#CBD5E1" }
+      },
+      "clean": {
+        "label": "Clean",
+        "note": "white editorial",
+        "colors": { "rust": "#F61736", "dark": "#000000", "stone": "#E7EAEE", "offwhite": "#FFFFFF", "textSoft": "#3A3A3A" }
+      }
+    },
+    "brandColors": [
+      { "label": "Divtag red", "color": "#F61736" },
+      { "label": "Red ink", "color": "#C8001E" },
+      { "label": "Black", "color": "#000000" },
+      { "label": "Graphite", "color": "#3A3A3A" },
+      { "label": "Slate", "color": "#0F172A" },
+      { "label": "Sand", "color": "#EDEDE9" },
+      { "label": "Smoke", "color": "#E7EAEE" },
+      { "label": "White", "color": "#FFFFFF" }
+    ],
+    "domainColors": [
+      { "label": "Brand", "color": "#F61736" },
+      { "label": "Ink", "color": "#000000" },
+      { "label": "Graphite", "color": "#3A3A3A" },
+      { "label": "Slate", "color": "#0F172A" }
+    ],
+    "imageFilter": {
+      "default": "soft"
+    },
+    "accentWeight": 8,
+    "cornerStyle": "subtle"
+  }
+}

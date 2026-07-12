@@ -1,0 +1,93 @@
+{
+  "brand": {
+    "name": "Invrida",
+    "toolTitle": "Invrida Social Generator",
+    "logo": "brands/invrida/assets/invrida-logo-dark.svg",
+    "headerLogo": "brands/invrida/assets/invrida-logo-light.svg",
+    "favicon": "brands/invrida/assets/invrida-app-icon.svg",
+    "exportPrefix": "invrida"
+  },
+  "defaults": {
+    "layout": "merkstatement",
+    "format": "square"
+  },
+  "templates": {
+    "basePath": "brands/invrida/templates",
+    "layouts": [
+      { "key": "merkstatement", "title": "Merkstatement" },
+      { "key": "visie-quote", "title": "Visie-quote" },
+      { "key": "helios-feature", "title": "Helios-feature" },
+      { "key": "myhome-app", "title": "MyHome-app" },
+      { "key": "statistiek-merk", "title": "Statistiek merk" },
+      { "key": "eigen-verbruik", "title": "Statistiek eigen verbruik" },
+      { "key": "saldering-2027", "title": "Einde saldering 2027" },
+      { "key": "helios-workflow", "title": "Helios-workflow" },
+      { "key": "webinar", "title": "Webinar-uitnodiging" },
+      { "key": "vacature", "title": "Vacature" },
+      { "key": "klant-testimonial", "title": "Klant-testimonial" },
+      { "key": "installateur-testimonial", "title": "Installateur-testimonial" },
+      { "key": "volledige-afbeelding", "title": "Volledige afbeelding" },
+      { "key": "collage", "title": "Collage" }
+    ]
+  },
+  "formats": [
+    { "key": "square", "label": "Instagram / LinkedIn", "dims": "1080x1080", "w": 1080, "h": 1080 },
+    { "key": "portrait", "label": "Instagram feed", "dims": "1080x1350", "w": 1080, "h": 1350 },
+    { "key": "story", "label": "IG / FB Story", "dims": "1080x1920", "w": 1080, "h": 1920 },
+    { "key": "landscape", "label": "Facebook / LinkedIn feed", "dims": "1200x630", "w": 1200, "h": 630 }
+  ],
+  "textSelector": ".canvas [data-generator-text], .canvas .eyebrow, .canvas .title, .canvas .body, .canvas .metric, .canvas .label, .canvas .mono",
+  "logoSelector": ".canvas [data-generator-logo], .canvas img[src*=\"invrida-logo\"]",
+  "designSystem": {
+    "colors": {
+      "rust": "#3BBAB7",
+      "dark": "#1A1917",
+      "stone": "#DDD5C7",
+      "offwhite": "#F7F4EF",
+      "textSoft": "#685E52"
+    },
+    "presets": {
+      "brand": {
+        "label": "Merk",
+        "note": "cream + teal",
+        "colors": { "rust": "#3BBAB7", "dark": "#1A1917", "stone": "#DDD5C7", "offwhite": "#F7F4EF", "textSoft": "#685E52" }
+      },
+      "deep": {
+        "label": "Deep",
+        "note": "teal hero",
+        "colors": { "rust": "#F9C662", "dark": "#F7F4EF", "stone": "#2DA09D", "offwhite": "#073A39", "textSoft": "#C5ECEB" }
+      },
+      "sun": {
+        "label": "Sun",
+        "note": "energy moment",
+        "colors": { "rust": "#3BBAB7", "dark": "#1A1917", "stone": "#F2AE3A", "offwhite": "#FEF7E5", "textSoft": "#685E52" }
+      },
+      "clean": {
+        "label": "Helder",
+        "note": "white surface",
+        "colors": { "rust": "#3BBAB7", "dark": "#1A1917", "stone": "#EDE8E0", "offwhite": "#FFFFFF", "textSoft": "#685E52" }
+      }
+    },
+    "brandColors": [
+      { "label": "Teal", "color": "#3BBAB7" },
+      { "label": "Teal donker", "color": "#0B6463" },
+      { "label": "Deep teal", "color": "#073A39" },
+      { "label": "Zon", "color": "#F9C662" },
+      { "label": "Cream", "color": "#F7F4EF" },
+      { "label": "Ink", "color": "#1A1917" },
+      { "label": "Stone", "color": "#DDD5C7" },
+      { "label": "Tekst zacht", "color": "#685E52" },
+      { "label": "Wit", "color": "#FFFFFF" }
+    ],
+    "domainColors": [
+      { "label": "Generate", "color": "#F2AE3A" },
+      { "label": "Store", "color": "#3BBAB7" },
+      { "label": "Grid", "color": "#867A6B" },
+      { "label": "Use", "color": "#8E5BC8" },
+      { "label": "EV", "color": "#2D7DA0" }
+    ],
+    "imageFilter": { "default": "soft" },
+    "accentWeight": 6,
+    "cornerStyle": "rounded"
+  }
+}

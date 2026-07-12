@@ -1,0 +1,85 @@
+{
+  "brand": {
+    "name": "Harbor51",
+    "toolTitle": "Harbor51 Social Generator",
+    "logo": "brands/harbor51/assets/h51_logo_gestrekt.svg",
+    "headerLogo": "brands/harbor51/assets/h51_logo_gestrekt_inverse.svg",
+    "favicon": "brands/harbor51/assets/h51_logo_mark.svg",
+    "exportPrefix": "harbor51"
+  },
+  "defaults": {
+    "layout": "marktplaats",
+    "format": "square"
+  },
+  "templates": {
+    "basePath": "brands/harbor51/templates",
+    "layouts": [
+      { "key": "marktplaats", "title": "Centrale marktplaats" },
+      { "key": "product", "title": "Product uitgelicht" },
+      { "key": "impact", "title": "Impact en resultaat" },
+      { "key": "verkoper", "title": "Verkoper worden" }
+    ]
+  },
+  "formats": [
+    { "key": "square", "label": "Vierkant", "dims": "1080x1080", "w": 1080, "h": 1080 },
+    { "key": "portrait", "label": "Portret", "dims": "1080x1350", "w": 1080, "h": 1350 },
+    { "key": "story", "label": "Story", "dims": "1080x1920", "w": 1080, "h": 1920 },
+    { "key": "landscape", "label": "Landscape", "dims": "1200x630", "w": 1200, "h": 630 },
+    { "key": "twitter", "label": "X / Twitter", "dims": "1600x900", "w": 1600, "h": 900 },
+    { "key": "banner", "label": "LinkedIn cover", "dims": "1584x396", "w": 1584, "h": 396 }
+  ],
+  "textSelector": ".canvas [data-generator-text], .canvas .eyebrow, .canvas .title, .canvas .body, .canvas .numeral, .canvas .label, .canvas .price, .canvas .mono",
+  "logoSelector": ".canvas [data-generator-logo], .canvas img[src*=\"h51_logo\"]",
+  "designSystem": {
+    "colors": {
+      "rust": "#4192D3",
+      "dark": "#0F172A",
+      "stone": "#E2E8F0",
+      "offwhite": "#F8FAFC",
+      "textSoft": "#64748B"
+    },
+    "presets": {
+      "brand": {
+        "label": "Merk",
+        "note": "white + blue",
+        "colors": { "rust": "#4192D3", "dark": "#0F172A", "stone": "#E2E8F0", "offwhite": "#F8FAFC", "textSoft": "#64748B" }
+      },
+      "dark": {
+        "label": "Deep Sea",
+        "note": "dark hero",
+        "colors": { "rust": "#4192D3", "dark": "#FFFFFF", "stone": "#334155", "offwhite": "#0B1221", "textSoft": "#CBD5E1" }
+      },
+      "impact": {
+        "label": "Impact",
+        "note": "ESG accent",
+        "colors": { "rust": "#22C55E", "dark": "#0F172A", "stone": "#E2E8F0", "offwhite": "#F8FAFC", "textSoft": "#64748B" }
+      },
+      "clean": {
+        "label": "Helder",
+        "note": "white",
+        "colors": { "rust": "#4192D3", "dark": "#0F172A", "stone": "#E2E8F0", "offwhite": "#FFFFFF", "textSoft": "#64748B" }
+      }
+    },
+    "brandColors": [
+      { "label": "Harbor Blue", "color": "#4192D3" },
+      { "label": "Official Blue", "color": "#348BC6" },
+      { "label": "Deep Blue", "color": "#1E619A" },
+      { "label": "Deep Sea", "color": "#0B1221" },
+      { "label": "Dark", "color": "#0F172A" },
+      { "label": "ESG groen", "color": "#22C55E" },
+      { "label": "Offwhite", "color": "#F8FAFC" },
+      { "label": "Stone", "color": "#E2E8F0" },
+      { "label": "Slate", "color": "#64748B" },
+      { "label": "Wit", "color": "#FFFFFF" }
+    ],
+    "domainColors": [
+      { "label": "Strategie", "color": "#348BC6" },
+      { "label": "Logistiek", "color": "#266794" },
+      { "label": "ESG", "color": "#22C55E" },
+      { "label": "Software", "color": "#0F172A" }
+    ],
+    "imageFilter": { "default": "brand" },
+    "accentWeight": 6,
+    "cornerStyle": "sharp"
+  }
+}

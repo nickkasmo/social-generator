@@ -1,0 +1,45 @@
+{
+  "defaultBrand": "hittra",
+  "brands": [
+    {
+      "key": "hittra",
+      "label": "Hittra",
+      "config": "brands/hittra/app.config.json"
+    },
+    {
+      "key": "divtag",
+      "label": "Divtag",
+      "config": "brands/divtag/app.config.json"
+    },
+    {
+      "key": "nieuwkomersregistratie",
+      "label": "Nieuwkomersregistratie",
+      "config": "brands/nieuwkomersregistratie/app.config.json"
+    },
+    {
+      "key": "invrida",
+      "label": "Invrida",
+      "config": "brands/invrida/app.config.json"
+    },
+    {
+      "key": "harbor51",
+      "label": "Harbor51",
+      "config": "brands/harbor51/app.config.json"
+    },
+    {
+      "key": "simpul",
+      "label": "Simpul",
+      "config": "brands/simpul/app.config.json"
+    },
+    {
+      "key": "arendje",
+      "label": "Arendje Verhuur",
+      "config": "brands/arendje/app.config.json"
+    },
+    {
+      "key": "sfeerproeverij",
+      "label": "De Sfeerproeverij",
+      "config": "brands/sfeerproeverij/app.config.json"
+    }
+  ]
+}

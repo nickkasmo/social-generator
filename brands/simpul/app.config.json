@@ -1,0 +1,92 @@
+{
+  "brand": {
+    "name": "Simpul",
+    "toolTitle": "Simpul Social Generator",
+    "logo": "brands/simpul/assets/simpul-logo.svg",
+    "headerLogo": "brands/simpul/assets/simpul-logo-white.svg",
+    "favicon": "brands/simpul/assets/simpul-mark.svg",
+    "exportPrefix": "simpul"
+  },
+  "defaults": {
+    "layout": "klantreview",
+    "format": "square"
+  },
+  "templates": {
+    "basePath": "brands/simpul/templates",
+    "layouts": [
+      { "key": "klantreview", "title": "Klantreview" },
+      { "key": "module-planning", "title": "Module: Planning" },
+      { "key": "stat-4x-sneller", "title": "Stat: 4x sneller" },
+      { "key": "prijs-mkb", "title": "Prijs: MKB" },
+      { "key": "wist-je-dat", "title": "Wist je dat?" },
+      { "key": "foto-werkbon", "title": "Foto: Werkbon" },
+      { "key": "papier-vs-simpul", "title": "VS: Papier vs simpul" },
+      { "key": "team-profiel", "title": "Team profiel" },
+      { "key": "collage-aanleg", "title": "Collage: Aanleg" },
+      { "key": "stappenplan-start", "title": "Stappenplan: Start" },
+      { "key": "module-facturatie", "title": "Module: Facturatie" },
+      { "key": "zzp-demo", "title": "Aanbieding: ZZP demo" }
+    ]
+  },
+  "formats": [
+    { "key": "square", "label": "Vierkant", "dims": "1080x1080", "w": 1080, "h": 1080 },
+    { "key": "portrait", "label": "Portret", "dims": "1080x1350", "w": 1080, "h": 1350 },
+    { "key": "story", "label": "Story", "dims": "1080x1920", "w": 1080, "h": 1920 },
+    { "key": "landscape", "label": "Landscape", "dims": "1200x630", "w": 1200, "h": 630 },
+    { "key": "twitter", "label": "X / Twitter", "dims": "1600x900", "w": 1600, "h": 900 },
+    { "key": "banner", "label": "LinkedIn cover", "dims": "1584x396", "w": 1584, "h": 396 }
+  ],
+  "textSelector": ".canvas [data-generator-text], .canvas .simpul-eyebrow, .canvas .simpul-title, .canvas .simpul-body, .canvas .simpul-label, .canvas .simpul-cta, .canvas .simpul-stat, .canvas .simpul-name",
+  "logoSelector": ".canvas [data-generator-logo], .canvas img[src*=\"simpul-logo\"], .canvas img[src*=\"simpul-mark\"]",
+  "designSystem": {
+    "colors": {
+      "rust": "#65A34E",
+      "dark": "#1E293B",
+      "stone": "#E2E8F0",
+      "offwhite": "#F8FAFC",
+      "textSoft": "#64748B"
+    },
+    "presets": {
+      "brand": {
+        "label": "Merk",
+        "note": "groen + slate",
+        "colors": { "rust": "#65A34E", "dark": "#1E293B", "stone": "#E2E8F0", "offwhite": "#F8FAFC", "textSoft": "#64748B" }
+      },
+      "dark": {
+        "label": "Donker",
+        "note": "sales / contrast",
+        "colors": { "rust": "#65A34E", "dark": "#FFFFFF", "stone": "#334155", "offwhite": "#1E293B", "textSoft": "#CBD5E1" }
+      },
+      "mint": {
+        "label": "Mint",
+        "note": "zacht groen",
+        "colors": { "rust": "#65A34E", "dark": "#1E293B", "stone": "#BCE5AB", "offwhite": "#F0FDF4", "textSoft": "#475569" }
+      },
+      "clean": {
+        "label": "Helder",
+        "note": "wit",
+        "colors": { "rust": "#65A34E", "dark": "#1E293B", "stone": "#E2E8F0", "offwhite": "#FFFFFF", "textSoft": "#64748B" }
+      }
+    },
+    "brandColors": [
+      { "label": "Simpul groen", "color": "#65A34E" },
+      { "label": "Groen donker", "color": "#4D7C3A" },
+      { "label": "Slate", "color": "#1E293B" },
+      { "label": "Rood", "color": "#EF4444" },
+      { "label": "Mint", "color": "#F0FDF4" },
+      { "label": "Cloud", "color": "#F8FAFC" },
+      { "label": "Border", "color": "#E2E8F0" },
+      { "label": "Tekst zacht", "color": "#64748B" },
+      { "label": "Wit", "color": "#FFFFFF" }
+    ],
+    "domainColors": [
+      { "label": "Succes", "color": "#65A34E" },
+      { "label": "Waarschuwing", "color": "#E7B343" },
+      { "label": "Info", "color": "#5FACCA" },
+      { "label": "Accent rood", "color": "#EF4444" }
+    ],
+    "imageFilter": { "default": "soft" },
+    "accentWeight": 6,
+    "cornerStyle": "rounded"
+  }
+}

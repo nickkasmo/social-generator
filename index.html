@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Social Generator</title>
+<link rel="icon" href="assets/generic-favicon.svg" id="favicon">
+<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="tool.css?v=23">
+</head>
+<body class="tool-shell">
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/generic-logo.svg" alt="" id="shellLogo">
+      <span id="shellTitle">Social Generator</span>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="resetTemplate" type="button">Reset template</button>
+      <button class="ghost" id="openTemplate" type="button">Open template</button>
+      <button class="primary" id="downloadPng" type="button">Download PNG</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel">
+      <section class="control-block ai-primary-block">
+        <label>AI startpunt</label>
+        <div class="field-list compact" id="aiControls"></div>
+      </section>
+
+      <section class="control-block">
+        <label for="brandSelect">Bedrijf</label>
+        <select id="brandSelect"></select>
+      </section>
+
+      <section class="control-block">
+        <label for="layoutSelect">Layout</label>
+        <select id="layoutSelect"></select>
+      </section>
+
+      <section class="control-block template-picker-block">
+        <label>Templatekiezer</label>
+        <div class="template-gallery" id="templateGallery"></div>
+      </section>
+
+      <section class="control-block">
+        <label>Formaat</label>
+        <div class="format-grid" id="formatGrid"></div>
+      </section>
+
+      <section class="control-block carousel-block">
+        <label>Carousel</label>
+        <div class="field-list compact" id="carouselControls"></div>
+      </section>
+
+      <section class="control-block selected-element-block">
+        <label>Geselecteerd element</label>
+        <div class="field-list compact" id="selectedElementControls"></div>
+      </section>
+
+      <section class="control-block">
+        <label>Teksten</label>
+        <div class="field-list" id="textFields"></div>
+      </section>
+
+      <section class="control-block">
+        <label>Logo</label>
+        <div class="field-list compact" id="logoControls"></div>
+      </section>
+
+      <section class="control-block">
+        <label>Kleuren</label>
+        <div class="field-list compact" id="colorControls"></div>
+      </section>
+
+      <section class="control-block">
+        <label>Achtergrondkleur</label>
+        <div class="field-list compact" id="backgroundControls"></div>
+      </section>
+
+      <section class="control-block">
+        <label>Design System</label>
+        <div class="field-list compact" id="systemControls"></div>
+      </section>
+
+      <section class="control-block">
+        <label>Elementstijl</label>
+        <div class="field-list compact" id="styleControls"></div>
+      </section>
+
+      <section class="control-block image-help">
+        <label>Afbeeldingen</label>
+        <p>Klik op een afbeeldingsvlak in het ontwerp of gebruik “Achtergrondfoto plaatsen”. Daarna kun je direct vervangen, verwijderen, croppen en filteren.</p>
+      </section>
+
+      <section class="control-block">
+        <label>Afbeeldingstijl</label>
+        <div class="field-list compact" id="imageControls"></div>
+      </section>
+    </aside>
+
+    <section class="preview-area">
+      <div class="preview-head">
+        <div>
+          <div class="eyebrow">Live preview</div>
+          <h1 id="previewTitle">Template laden...</h1>
+        </div>
+        <div class="preview-tools">
+          <button class="tool-button" id="zoomOut" type="button">-</button>
+          <button class="tool-button" id="zoomFit" type="button">Fit</button>
+          <button class="tool-button" id="zoomIn" type="button">+</button>
+          <div class="size-pill" id="zoomPill">100%</div>
+          <div class="size-pill" id="sizePill">1080×1080</div>
+        </div>
+      </div>
+      <div class="preview-frame" id="previewFrame">
+        <iframe id="preview" title="Social preview"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <script src="vendor/html-to-image/html-to-image.js"></script>
+  <script src="tool.js?v=72"></script>
+</body>
+</html>

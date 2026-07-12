@@ -1,0 +1,92 @@
+{
+  "brand": {
+    "name": "De Sfeerproeverij",
+    "toolTitle": "De Sfeerproeverij Social Generator",
+    "logo": "brands/sfeerproeverij/assets/badge-beer-light.png",
+    "headerLogo": "brands/sfeerproeverij/assets/badge-beer-light.png",
+    "favicon": "brands/sfeerproeverij/assets/badge-beer.png",
+    "exportPrefix": "sfeerproeverij"
+  },
+  "defaults": {
+    "layout": "merkbelofte",
+    "format": "square"
+  },
+  "templates": {
+    "basePath": "brands/sfeerproeverij/templates",
+    "layouts": [
+      { "key": "merkbelofte", "title": "Merkbelofte" },
+      { "key": "kerstborrels", "title": "Kerstborrels · foto" },
+      { "key": "complete-pakket", "title": "Het complete pakket" },
+      { "key": "klantquote", "title": "Klantquote" },
+      { "key": "authentiek-warm", "title": "Authentiek. Warm." },
+      { "key": "events", "title": "Voor welke events?" },
+      { "key": "bruiloften", "title": "Bruiloften · foto" },
+      { "key": "personen-150", "title": "±150 personen" },
+      { "key": "schuif-aan", "title": "Schuif aan" },
+      { "key": "zo-werkt-het", "title": "Zo werkt het" },
+      { "key": "tap-tot-tafel", "title": "Van tap tot tafel" },
+      { "key": "zomerborrels", "title": "Zomerborrels · foto" }
+    ]
+  },
+  "formats": [
+    { "key": "square", "label": "Vierkant", "dims": "1080x1080", "w": 1080, "h": 1080 },
+    { "key": "portrait", "label": "Portret", "dims": "1080x1350", "w": 1080, "h": 1350 },
+    { "key": "story", "label": "Story", "dims": "1080x1920", "w": 1080, "h": 1920 },
+    { "key": "landscape", "label": "Landscape", "dims": "1200x630", "w": 1200, "h": 630 },
+    { "key": "twitter", "label": "X / Twitter", "dims": "1600x900", "w": 1600, "h": 900 },
+    { "key": "banner", "label": "LinkedIn cover", "dims": "1584x396", "w": 1584, "h": 396 }
+  ],
+  "textSelector": ".canvas [data-generator-text], .canvas .sfeer-eyebrow, .canvas .sfeer-title, .canvas .sfeer-body, .canvas .sfeer-label, .canvas .sfeer-cta, .canvas .sfeer-stat, .canvas .sfeer-price, .canvas .sfeer-foot",
+  "logoSelector": ".canvas [data-generator-logo], .canvas img[src*=\"badge-beer\"], .canvas img[src*=\"logo-emblem\"]",
+  "designSystem": {
+    "colors": {
+      "rust": "#C47A2C",
+      "dark": "#4A2F1F",
+      "stone": "#EAD9B6",
+      "offwhite": "#F5F0E8",
+      "textSoft": "#5A4A3A"
+    },
+    "presets": {
+      "brand": {
+        "label": "Merk",
+        "note": "bruin + amber",
+        "colors": { "rust": "#C47A2C", "dark": "#4A2F1F", "stone": "#EAD9B6", "offwhite": "#F5F0E8", "textSoft": "#5A4A3A" }
+      },
+      "night": {
+        "label": "Nacht",
+        "note": "donker + kaarslicht",
+        "colors": { "rust": "#F2B84B", "dark": "#1E1A17", "stone": "#4A2F1F", "offwhite": "#1E1A17", "textSoft": "#EAD9B6" }
+      },
+      "amber": {
+        "label": "Amber",
+        "note": "warm accent",
+        "colors": { "rust": "#4A2F1F", "dark": "#1E1A17", "stone": "#FFE3A1", "offwhite": "#C47A2C", "textSoft": "#3A200F" }
+      },
+      "canvas": {
+        "label": "Canvas",
+        "note": "licht en rustig",
+        "colors": { "rust": "#C47A2C", "dark": "#4A2F1F", "stone": "#EAD9B6", "offwhite": "#FFFFFF", "textSoft": "#5A4A3A" }
+      }
+    },
+    "brandColors": [
+      { "label": "Bruin", "color": "#4A2F1F" },
+      { "label": "Nacht", "color": "#1E1A17" },
+      { "label": "Amber", "color": "#C47A2C" },
+      { "label": "Gloeilicht", "color": "#F2B84B" },
+      { "label": "Kaarslicht", "color": "#FFE3A1" },
+      { "label": "Beige", "color": "#EAD9B6" },
+      { "label": "Canvas", "color": "#F5F0E8" },
+      { "label": "Ink", "color": "#5A4A3A" },
+      { "label": "Wit", "color": "#FFFFFF" }
+    ],
+    "domainColors": [
+      { "label": "Kerst", "color": "#9C3B2E" },
+      { "label": "Bruiloft", "color": "#FFE3A1" },
+      { "label": "Zakelijk", "color": "#4A2F1F" },
+      { "label": "Succes", "color": "#5B7A3A" }
+    ],
+    "imageFilter": { "default": "warm" },
+    "accentWeight": 4,
+    "cornerStyle": "sharp"
+  }
+}

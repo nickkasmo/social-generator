@@ -1,0 +1,93 @@
+{
+  "brand": {
+    "name": "Arendje Verhuur",
+    "toolTitle": "Arendje Verhuur Social Generator",
+    "logo": "brands/arendje/assets/logo-arendje.png",
+    "favicon": "brands/arendje/assets/logo-arendje.png",
+    "exportPrefix": "arendje"
+  },
+  "defaults": {
+    "layout": "product",
+    "format": "portrait"
+  },
+  "templates": {
+    "basePath": "brands/arendje/templates",
+    "layouts": [
+      { "key": "product", "title": "Nieuw in assortiment" },
+      { "key": "deal", "title": "Actie / aanbieding" },
+      { "key": "vacature", "title": "Vacature" },
+      { "key": "review", "title": "Klantreview" },
+      { "key": "season", "title": "Seizoen / bruiloft" },
+      { "key": "tip", "title": "Tip / weetje" },
+      { "key": "quote", "title": "Merkwaarde quote" },
+      { "key": "event", "title": "Event in beeld" },
+      { "key": "milestone", "title": "Mijlpaal · 40 jaar" },
+      { "key": "offerte", "title": "Offerte aanvragen" },
+      { "key": "info", "title": "Praktische info" },
+      { "key": "team", "title": "Team / kennismaking" },
+      { "key": "collage", "title": "Collage / sfeerimpressie" },
+      { "key": "carousel", "title": "Carousel checklist" }
+    ]
+  },
+  "formats": [
+    { "key": "square", "label": "Vierkant", "dims": "1080x1080", "w": 1080, "h": 1080 },
+    { "key": "portrait", "label": "Portret", "dims": "1080x1350", "w": 1080, "h": 1350 },
+    { "key": "story", "label": "Story", "dims": "1080x1920", "w": 1080, "h": 1920 },
+    { "key": "landscape", "label": "Landscape", "dims": "1200x630", "w": 1200, "h": 630 },
+    { "key": "twitter", "label": "X / Twitter", "dims": "1600x900", "w": 1600, "h": 900 },
+    { "key": "banner", "label": "LinkedIn cover", "dims": "1584x396", "w": 1584, "h": 396 }
+  ],
+  "textSelector": ".canvas [data-generator-text], .canvas .eyebrow, .canvas .ar-title, .canvas .ar-body, .canvas .ar-label, .canvas .ar-cta, .canvas .ar-stat, .canvas .url-tag, .canvas .pill",
+  "logoSelector": ".canvas [data-generator-logo], .canvas img[src*=\"logo-arendje\"]",
+  "designSystem": {
+    "colors": {
+      "rust": "#F6A823",
+      "dark": "#102159",
+      "stone": "#DDE3EC",
+      "offwhite": "#E0EFFB",
+      "textSoft": "#4B5568"
+    },
+    "presets": {
+      "brand": {
+        "label": "Merk",
+        "note": "powder + navy + gold",
+        "colors": { "rust": "#F6A823", "dark": "#102159", "stone": "#DDE3EC", "offwhite": "#E0EFFB", "textSoft": "#4B5568" }
+      },
+      "navy": {
+        "label": "Navy",
+        "note": "donkere campagne",
+        "colors": { "rust": "#F6A823", "dark": "#FFFFFF", "stone": "#14377D", "offwhite": "#102159", "textSoft": "#D4E9FA" }
+      },
+      "gold": {
+        "label": "Gold",
+        "note": "actie / mijlpaal",
+        "colors": { "rust": "#102159", "dark": "#102159", "stone": "#FDD486", "offwhite": "#F6A823", "textSoft": "#14377D" }
+      },
+      "clean": {
+        "label": "Helder",
+        "note": "wit",
+        "colors": { "rust": "#F6A823", "dark": "#102159", "stone": "#DDE3EC", "offwhite": "#FFFFFF", "textSoft": "#4B5568" }
+      }
+    },
+    "brandColors": [
+      { "label": "Navy", "color": "#102159" },
+      { "label": "Deep navy", "color": "#0A1640" },
+      { "label": "Royal", "color": "#14377D" },
+      { "label": "Sky", "color": "#83C9EE" },
+      { "label": "Powder", "color": "#E0EFFB" },
+      { "label": "Gold", "color": "#F6A823" },
+      { "label": "Gold donker", "color": "#E0951A" },
+      { "label": "Ink", "color": "#11203F" },
+      { "label": "Wit", "color": "#FFFFFF" }
+    ],
+    "domainColors": [
+      { "label": "Actie", "color": "#F6A823" },
+      { "label": "Horeca", "color": "#83C9EE" },
+      { "label": "Vertrouwen", "color": "#102159" },
+      { "label": "Succes", "color": "#2F9E5E" }
+    ],
+    "imageFilter": { "default": "soft" },
+    "accentWeight": 6,
+    "cornerStyle": "rounded"
+  }
+}

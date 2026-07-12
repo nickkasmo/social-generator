@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Divtag · Tech Tip · Portret</title>
+<link rel="icon" href="../../assets/divtag-icon.svg">
+<link rel="stylesheet" href="../../styles.css?v=2">
+<script src="../../../../image-slot.js?v=3" defer></script>
+</head>
+<body>
+<div class="stage">
+  <div class="canvas" data-layout="techtip" data-format="portrait" style="width:1080px;height:1350px;--pad:64px;--lockup-h:56px;--handle-size:22px;--dot-size:48px;">
+    <div style="position:absolute;inset:0;background:var(--color-slate-900);color:var(--color-white);"></div>
+    <div class="tpl-accent"></div>
+    <img class="tpl-lockup" src="../../assets/divtag-lockup-white.svg" alt="Divtag" data-generator-logo>
+    <div class="tpl-handle" data-generator-text style="color:var(--color-white);">@divtag.nl</div>
+    <div class="eyebrow" data-generator-text style="position:absolute;left:64px;top:80px;font-size:22px;">TIP #04 · BACKEND</div>
+    <div class="title" data-generator-text style="position:absolute;left:64px;top:203px;right:64px;font-size:126px;">DATA DIE<br><span style="color:var(--color-red)">PRAAT.</span></div>
+    <div data-generator-text class="codebox mono" style="position:absolute;left:64px;right:64px;top:675px;font-size:24px;padding:28px 32px;">
+      <div class="chrome"><span></span><span></span><span></span></div>
+      <div class="comment" data-generator-text>// migrate legacy CSV -> typed events</div>
+      <div><span class="keyword">async function</span> <span class="value">syncOrders</span>(rows) {</div>
+      <div>&nbsp;&nbsp;<span class="keyword">for</span> (<span class="keyword">const</span> r of rows) {</div>
+      <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="keyword">await</span> bus.<span class="value">emit</span>(<span class="string">'order.created'</span>, parse(r));</div>
+      <div>&nbsp;&nbsp;}</div><div>}</div>
+    </div>
+    <div class="body" data-generator-text style="position:absolute;left:64px;right:64px;bottom:218px;font-size:18px;color:rgba(255,255,255,.72);">Vervang nachtelijke CSV-imports door losse, getypeerde events. Minder fragiel, beter te debuggen.</div>
+  </div>
+</div>
+<script src="../../../../scale.js"></script>
+</body>
+</html>
