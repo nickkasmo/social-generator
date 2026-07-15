@@ -6,6 +6,16 @@ const app = express();
 const MODEL = process.env.OPENAI_MODEL || "gpt-4.1";
 
 app.use(express.json({ limit: "1mb" }));
+
+// express.static(".") below serves the whole project root — fine for local-
+// only use, but this app is now also deployed publicly (Vercel), so keep
+// source/config files that aren't part of the actual client bundle from
+// being served as plain text (e.g. GET /server.js, /package.json).
+const PRIVATE_PATHS = /^\/(server\.js|package(-lock)?\.json|scripts\/|README\.md|\.claude\/|\.env)/i;
+app.use((req, res, next) => {
+  if (PRIVATE_PATHS.test(req.path)) return res.status(404).end();
+  next();
+});
 app.use(express.static("."));
 
 app.get("/api/health", (req, res) => {
@@ -197,8 +207,12 @@ ${JSON.stringify(layouts)}
 });
 
 const PORT = Number(process.env.PORT || 4180);
-const HOST = process.env.HOST || "127.0.0.1";
+// Loopback-only by default for local dev. Vercel captures this server via
+// its own server.listen() detection and routes to it internally — binding
+// to 127.0.0.1 there would make it unreachable, so leave the host unset
+// (listens on all interfaces) when running on Vercel.
+const HOST = process.env.VERCEL ? undefined : (process.env.HOST || "127.0.0.1");
 
 app.listen(PORT, HOST, () => {
-  console.log(`Social Generator draait op http://${HOST}:${PORT}`);
+  console.log(`Social Generator draait op http://${HOST || "0.0.0.0"}:${PORT}`);
 });
