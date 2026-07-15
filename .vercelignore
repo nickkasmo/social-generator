@@ -1,0 +1,8 @@
+dev-server.js
+scripts/
+README.md
+.claude/
+.env
+.env.*
+!.env.example
+.DS_Store

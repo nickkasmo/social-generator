@@ -2,10 +2,10 @@
   "name": "social-generator-generiek",
   "version": "1.0.0",
   "description": "Een centrale social generator met meerdere bedrijven naast elkaar. De tool zelf staat in de root; ieder bedrijf levert alleen een eigen brand-package aan in `brands/<bedrijf>/`.",
-  "main": "server.js",
+  "main": "dev-server.js",
   "scripts": {
-    "start": "node server.js",
-    "check": "node --check server.js && node --check tool.js && node --check image-slot.js"
+    "start": "node dev-server.js",
+    "check": "node --check dev-server.js && node --check tool.js && node --check image-slot.js && node --check lib/aiFill.js && node --check api/ai-fill.js && node --check api/health.js"
   },
   "keywords": [],
   "author": "",
