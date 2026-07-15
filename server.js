@@ -1,13 +1,21 @@
 import "dotenv/config";
 import express from "express";
 import OpenAI from "openai";
+import { fileURLToPath } from "node:url";
+import { dirname } from "node:path";
+
+// A plain "." resolves against process.cwd(), which Vercel's captured-server
+// runtime does not guarantee is the project root — resolve against this
+// file's own location instead so static serving works the same locally and
+// when deployed.
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 const MODEL = process.env.OPENAI_MODEL || "gpt-4.1";
 
 app.use(express.json({ limit: "1mb" }));
 
-// express.static(".") below serves the whole project root — fine for local-
+// express.static() below serves the whole project root — fine for local-
 // only use, but this app is now also deployed publicly (Vercel), so keep
 // source/config files that aren't part of the actual client bundle from
 // being served as plain text (e.g. GET /server.js, /package.json).
@@ -16,7 +24,7 @@ app.use((req, res, next) => {
   if (PRIVATE_PATHS.test(req.path)) return res.status(404).end();
   next();
 });
-app.use(express.static("."));
+app.use(express.static(__dirname));
 
 app.get("/api/health", (req, res) => {
   res.json({
