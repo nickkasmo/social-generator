@@ -6,7 +6,7 @@
 <title>Social Generator</title>
 <link rel="icon" href="assets/generic-favicon.svg" id="favicon">
 <link rel="stylesheet" href="styles.css?v=6">
-<link rel="stylesheet" href="tool.css?v=23">
+<link rel="stylesheet" href="tool.css?v=25">
 </head>
 <body class="tool-shell">
   <header class="topbar">
@@ -23,80 +23,102 @@
 
   <main class="workspace">
     <aside class="panel">
-      <section class="control-block ai-primary-block">
-        <label>AI startpunt</label>
-        <div class="field-list compact" id="aiControls"></div>
-      </section>
+      <div class="sidebar-tabs" role="tablist">
+        <button class="sidebar-tab active" type="button" data-tab="ai" role="tab" aria-selected="true">AI</button>
+        <button class="sidebar-tab" type="button" data-tab="setup" role="tab" aria-selected="false">Opzet</button>
+        <button class="sidebar-tab" type="button" data-tab="content" role="tab" aria-selected="false">Inhoud</button>
+        <button class="sidebar-tab" type="button" data-tab="style" role="tab" aria-selected="false">Stijl</button>
+      </div>
 
-      <section class="control-block">
-        <label for="brandSelect">Bedrijf</label>
-        <select id="brandSelect"></select>
-      </section>
+      <div class="sidebar-tab-panels">
+        <div class="sidebar-tab-panel active" data-tab-panel="ai">
+          <section class="control-block ai-primary-block">
+            <label>AI startpunt</label>
+            <div class="field-list compact" id="aiControls"></div>
+          </section>
+        </div>
 
-      <section class="control-block">
-        <label for="layoutSelect">Layout</label>
-        <select id="layoutSelect"></select>
-      </section>
+        <div class="sidebar-tab-panel" data-tab-panel="setup">
+          <section class="control-block">
+            <label for="brandSelect">Bedrijf</label>
+            <select id="brandSelect"></select>
+          </section>
 
-      <section class="control-block template-picker-block">
-        <label>Templatekiezer</label>
-        <div class="template-gallery" id="templateGallery"></div>
-      </section>
+          <section class="control-block">
+            <label for="layoutSelect">Layout</label>
+            <select id="layoutSelect"></select>
+          </section>
 
-      <section class="control-block">
-        <label>Formaat</label>
-        <div class="format-grid" id="formatGrid"></div>
-      </section>
+          <section class="control-block template-picker-block">
+            <label>Templatekiezer</label>
+            <div class="template-gallery" id="templateGallery"></div>
+          </section>
 
-      <section class="control-block carousel-block">
-        <label>Carousel</label>
-        <div class="field-list compact" id="carouselControls"></div>
-      </section>
+          <section class="control-block">
+            <label>Formaat</label>
+            <div class="format-grid" id="formatGrid"></div>
+          </section>
 
-      <section class="control-block selected-element-block">
-        <label>Geselecteerd element</label>
-        <div class="field-list compact" id="selectedElementControls"></div>
-      </section>
+          <section class="control-block carousel-block">
+            <label>Carousel</label>
+            <div class="field-list compact" id="carouselControls"></div>
+          </section>
+        </div>
 
-      <section class="control-block">
-        <label>Teksten</label>
-        <div class="field-list" id="textFields"></div>
-      </section>
+        <div class="sidebar-tab-panel" data-tab-panel="content">
+          <section class="control-block selected-element-block">
+            <label>Geselecteerd element</label>
+            <div class="field-list compact" id="selectedElementControls"></div>
+          </section>
 
-      <section class="control-block">
-        <label>Logo</label>
-        <div class="field-list compact" id="logoControls"></div>
-      </section>
+          <section class="control-block">
+            <label>Teksten</label>
+            <p class="sidebar-hint">Tip: klik direct op een tekst in het ontwerp om ze hier automatisch te openen.</p>
+            <div class="field-list" id="textFields"></div>
+          </section>
 
-      <section class="control-block">
-        <label>Kleuren</label>
-        <div class="field-list compact" id="colorControls"></div>
-      </section>
+          <section class="control-block">
+            <label>Logo</label>
+            <p class="sidebar-hint">Tip: klik op het logo in het ontwerp om het hier automatisch te openen.</p>
+            <div class="field-list compact" id="logoControls"></div>
+          </section>
 
-      <section class="control-block">
-        <label>Achtergrondkleur</label>
-        <div class="field-list compact" id="backgroundControls"></div>
-      </section>
+          <section class="control-block image-help">
+            <label>Afbeeldingen</label>
+            <p>Klik op een afbeeldingsvlak in het ontwerp of gebruik “Achtergrondfoto plaatsen”. Daarna kun je direct vervangen, verwijderen, croppen en filteren.</p>
+          </section>
 
-      <section class="control-block">
-        <label>Design System</label>
-        <div class="field-list compact" id="systemControls"></div>
-      </section>
+          <section class="control-block">
+            <label>Afbeeldingstijl</label>
+            <p class="sidebar-hint">Tip: klik op een foto in het ontwerp om ze hier automatisch te openen.</p>
+            <div class="field-list compact" id="imageControls"></div>
+          </section>
+        </div>
 
-      <section class="control-block">
-        <label>Elementstijl</label>
-        <div class="field-list compact" id="styleControls"></div>
-      </section>
+        <div class="sidebar-tab-panel" data-tab-panel="style">
+          <section class="control-block">
+            <label>Kleuren</label>
+            <p class="sidebar-hint">Tip: klik op tekst in het ontwerp om de kleur direct daar aan te passen.</p>
+            <div class="field-list compact" id="colorControls"></div>
+          </section>
 
-      <section class="control-block image-help">
-        <label>Afbeeldingen</label>
-        <p>Klik op een afbeeldingsvlak in het ontwerp of gebruik “Achtergrondfoto plaatsen”. Daarna kun je direct vervangen, verwijderen, croppen en filteren.</p>
-      </section>
+          <section class="control-block">
+            <label>Achtergrondkleur</label>
+            <p class="sidebar-hint">Tip: klik op de achtergrond in het ontwerp om ze hier automatisch te openen.</p>
+            <div class="field-list compact" id="backgroundControls"></div>
+          </section>
 
-      <section class="control-block">
-        <label>Afbeeldingstijl</label>
-        <div class="field-list compact" id="imageControls"></div>
-      </section>
+          <section class="control-block">
+            <label>Design System</label>
+            <div class="field-list compact" id="systemControls"></div>
+          </section>
+
+          <section class="control-block">
+            <label>Elementstijl</label>
+            <div class="field-list compact" id="styleControls"></div>
+          </section>
+        </div>
+      </div>
     </aside>
 
     <section class="preview-area">
@@ -119,7 +141,12 @@
     </section>
   </main>
 
+  <div class="toast" id="toast" hidden>
+    <span class="toast-message" id="toastMessage"></span>
+    <button class="toast-action" id="toastAction" type="button"></button>
+  </div>
+
   <script src="vendor/html-to-image/html-to-image.js"></script>
-  <script src="tool.js?v=72"></script>
+  <script src="tool.js?v=74"></script>
 </body>
 </html>

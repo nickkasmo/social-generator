@@ -91,6 +91,9 @@ const selectedElementControls = document.getElementById('selectedElementControls
 const carouselControls = document.getElementById('carouselControls');
 const brandSelect = document.getElementById('brandSelect');
 const sidebarPanel = document.querySelector('.panel');
+const toast = document.getElementById('toast');
+const toastMessage = document.getElementById('toastMessage');
+const toastAction = document.getElementById('toastAction');
 
 let logoSvgText = '';
 let logoSupportsColor = false;
@@ -98,6 +101,10 @@ let pendingTemplateCarryover = null;
 let pendingAiDraft = null;
 let pendingSidebarFocus = null;
 let lastPreviewTextClickAt = 0;
+// True while onPreviewLoad is (re)building a template — its own setup work
+// (carryover restore, design vars, background slot creation) mutates the
+// canvas but must not count as a fresh user edit for undo/autosave.
+let suppressDirtyTracking = false;
 let DESIGN_BASELINE = {
   colors: { ...DEFAULT_COLORS },
   logoScale: 100,
@@ -216,11 +223,18 @@ function applyShellBrand(brand) {
 
 function initControls() {
   setupSidebarAccordions();
+  document.querySelectorAll('.sidebar-tab').forEach((button) => {
+    button.addEventListener('click', () => activateSidebarTab(button.dataset.tab));
+  });
   brandSelect.innerHTML = BRAND_REGISTRY.brands.map((brand) => (
     `<option value="${brand.key}">${brand.label}</option>`
   )).join('');
   brandSelect.value = state.brand;
   brandSelect.addEventListener('change', async () => {
+    // Bewaar het concept van het merk dat je verlaat vóórdat de state
+    // eronderuit wordt getrokken, zodat terugwisselen je werk teruggeeft.
+    try { await saveDraft(state.brand, serializeAppState()); } catch {}
+    clearUndoHistory();
     pendingTemplateCarryover = null;
     state.brand = brandSelect.value;
     await loadAppConfig();
@@ -229,7 +243,8 @@ function initControls() {
     buildStaticControls();
     buildAiControls();
     await loadLogoSvg();
-    loadTemplate();
+    const restored = await maybeRestoreDraftForCurrentBrand();
+    if (!restored) loadTemplate();
   });
 
   renderTemplateControls();
@@ -259,6 +274,16 @@ function initControls() {
     scaleTemplateThumbs();
   });
   new ResizeObserver(scalePreview).observe(previewFrame);
+  document.addEventListener('keydown', (event) => {
+    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') return;
+    // Native undo in an actively-focused text field takes precedence over
+    // the app-level undo stack.
+    const active = document.activeElement;
+    if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.isContentEditable)) return;
+    event.preventDefault();
+    if (event.shiftKey) redoLast();
+    else undoLast();
+  });
   buildAiControls();
   buildStaticControls();
   renderSelectedElementControls();
@@ -268,10 +293,13 @@ function initControls() {
 function setupSidebarAccordions() {
   if (!sidebarPanel || sidebarPanel.dataset.accordionsReady === 'true') return;
   sidebarPanel.dataset.accordionsReady = 'true';
-  document.querySelectorAll('.panel .control-block').forEach((block, index) => {
+  document.querySelectorAll('.panel .control-block').forEach((block) => {
     const label = block.querySelector(':scope > label');
     if (!label) return;
-    const isCoreNavigation = index < 5;
+    // Elke tab is nu al klein genoeg (4-5 secties) dat een extra
+    // ontvouw-laag binnenin alleen maar klikken toevoegt — alles staat
+    // daarom altijd open; alleen de tabs zelf tonen/verbergen nog.
+    const isCoreNavigation = true;
     block.classList.add('sidebar-collapsible');
     block.classList.toggle('sidebar-core', isCoreNavigation);
     block.classList.toggle('sidebar-collapsed', !isCoreNavigation);
@@ -301,6 +329,18 @@ function toggleSidebarBlock(block, options = {}) {
   }
   if (block.classList.contains('sidebar-collapsed')) openSidebarBlock(block, { closePeers: !block.classList.contains('sidebar-core') });
   else closeSidebarBlock(block);
+}
+
+function activateSidebarTab(tabKey) {
+  if (!tabKey) return;
+  document.querySelectorAll('.sidebar-tab').forEach((button) => {
+    const active = button.dataset.tab === tabKey;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.sidebar-tab-panel').forEach((panelEl) => {
+    panelEl.classList.toggle('active', panelEl.dataset.tabPanel === tabKey);
+  });
 }
 
 function openSidebarBlock(block, options = {}) {
@@ -341,6 +381,7 @@ function renderTemplateControls() {
     const button = event.target.closest('[data-format]');
     if (!button) return;
     if (button.dataset.format === state.format) return;
+    pushUndoCheckpoint();
     pendingTemplateCarryover = captureTemplateCarryover(preview.contentDocument);
     state.format = button.dataset.format;
     const slide = activeCarouselSlide();
@@ -419,6 +460,7 @@ function selectLayout(layoutKey, options = {}) {
     updateTemplateGalleryActive();
     return;
   }
+  pushUndoCheckpoint();
   if (options.carryover) pendingTemplateCarryover = captureTemplateCarryover(preview.contentDocument);
   else pendingTemplateCarryover = null;
   state.layout = layoutKey;
@@ -503,6 +545,7 @@ function renderCarouselControls() {
 
 function switchCarouselSlide(index) {
   if (index === state.activeSlideIndex || !state.carouselSlides[index]) return;
+  pushUndoCheckpoint();
   saveActiveCarouselSlide();
   state.activeSlideIndex = index;
   const slide = activeCarouselSlide();
@@ -518,6 +561,7 @@ function switchCarouselSlide(index) {
 }
 
 function addCarouselSlide() {
+  pushUndoCheckpoint();
   saveActiveCarouselSlide();
   const source = activeCarouselSlide();
   const slide = createCarouselSlide(state.carouselSlides.length + 1, source.layout, source.format, null);
@@ -534,6 +578,7 @@ function addCarouselSlide() {
 }
 
 function duplicateCarouselSlide() {
+  pushUndoCheckpoint();
   saveActiveCarouselSlide();
   const source = activeCarouselSlide();
   const slide = createCarouselSlide(state.carouselSlides.length + 1, source.layout, source.format, cloneSnapshot(source.snapshot));
@@ -551,6 +596,7 @@ function duplicateCarouselSlide() {
 
 function deleteCarouselSlide() {
   if (state.carouselSlides.length <= 1) return;
+  pushUndoCheckpoint();
   state.carouselSlides.splice(state.activeSlideIndex, 1);
   state.activeSlideIndex = Math.max(0, Math.min(state.activeSlideIndex, state.carouselSlides.length - 1));
   const slide = activeCarouselSlide();
@@ -562,13 +608,241 @@ function deleteCarouselSlide() {
   renderTemplateGallery();
   renderCarouselControls();
   loadTemplate();
+  scheduleAutosave();
+  showToast('Slide verwijderd', { onAction: undoLast });
 }
 
 function cloneSnapshot(snapshot) {
   return snapshot ? JSON.parse(JSON.stringify(snapshot)) : null;
 }
 
+// ── Volledige app-state: serialiseren / herstellen ──────────────────────────
+// Hergebruikt hetzelfde JSON-serialiseerbare snapshotformaat dat carouselslides
+// al gebruiken (zie captureTemplateCarryover) — undo, redo en autosave delen
+// daarom allemaal deze ene representatie. Bewust geen `brand`: een merkwissel
+// herlaadt de hele config/registry en is fundamenteel iets anders dan een
+// undo-stap (zie clearUndoHistory in de brandSelect-handler).
+function serializeAppState() {
+  saveActiveCarouselSlide();
+  return {
+    layout: state.layout,
+    format: state.format,
+    colors: { ...state.colors },
+    logoScale: state.logoScale,
+    logoColor: state.logoColor,
+    logoMode: state.logoMode,
+    imageFilter: state.imageFilter,
+    imageFilterPreset: state.imageFilterPreset,
+    imageFilterStrength: state.imageFilterStrength,
+    accentWeight: state.accentWeight,
+    cornerStyle: state.cornerStyle,
+    backgroundColorOverride: state.backgroundColorOverride,
+    carouselSlides: cloneSnapshot(state.carouselSlides),
+    activeSlideIndex: state.activeSlideIndex,
+  };
+}
+
+function restoreAppState(saved) {
+  if (!saved) return;
+  state.colors = { ...saved.colors };
+  state.logoScale = saved.logoScale;
+  state.logoColor = saved.logoColor;
+  state.logoMode = saved.logoMode;
+  state.imageFilter = saved.imageFilter;
+  state.imageFilterPreset = saved.imageFilterPreset;
+  state.imageFilterStrength = saved.imageFilterStrength;
+  state.accentWeight = saved.accentWeight;
+  state.cornerStyle = saved.cornerStyle;
+  state.backgroundColorOverride = saved.backgroundColorOverride;
+  state.carouselSlides = cloneSnapshot(saved.carouselSlides) || [];
+  state.activeSlideIndex = Math.max(0, Math.min(saved.activeSlideIndex || 0, state.carouselSlides.length - 1));
+  if (!state.carouselSlides.length) resetCarouselSlides();
+  const slide = activeCarouselSlide();
+  state.layout = slide.layout;
+  state.format = slide.format;
+  pendingTemplateCarryover = slide.snapshot;
+  pendingAiDraft = slide.snapshot ? null : slide.draft;
+  layoutSelect.value = state.layout;
+  renderTemplateGallery();
+  renderCarouselControls();
+  buildStaticControls();
+  loadTemplate();
+}
+
+// ── Undo/redo ────────────────────────────────────────────────────────────
+// In-memory, niet gepersisteerd. Een merkwissel legt de stacks altijd plat
+// (clearUndoHistory), dus undo blijft altijd binnen hetzelfde merk.
+const undoStack = [];
+const redoStack = [];
+const MAX_UNDO = 12;
+let undoBurstActive = false;
+let undoBurstTimer = null;
+// Snapshot van de laatst "vaststaande" (niet-mid-edit) status. Nodig omdat
+// markDirty() via een MutationObserver loopt, die pas ná de DOM-mutatie
+// vuurt — serializeAppState() op dat moment zou dus al de nieuwe waarde
+// bevatten, niet de oude. lastSettledState houdt de waarde van vóór de
+// huidige burst apart bij; wordt vernieuwd zodra een burst tot rust komt
+// én aan het eind van elke template-load (onPreviewLoad).
+let lastSettledState = null;
+
+function pushUndoCheckpoint() {
+  const snap = serializeAppState();
+  undoStack.push(snap);
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+  redoStack.length = 0;
+}
+
+// Gedebounced checkpoint voor doorlopende edits (typen, sliders): één
+// undo-stap per "burst" van wijzigingen in plaats van één per toetsaanslag.
+function markDirty() {
+  if (suppressDirtyTracking) return;
+  if (!undoBurstActive) {
+    if (lastSettledState) {
+      undoStack.push(lastSettledState);
+      if (undoStack.length > MAX_UNDO) undoStack.shift();
+      redoStack.length = 0;
+    }
+    undoBurstActive = true;
+  }
+  clearTimeout(undoBurstTimer);
+  undoBurstTimer = setTimeout(() => {
+    undoBurstActive = false;
+    lastSettledState = serializeAppState();
+    scheduleAutosave();
+  }, 800);
+}
+
+function undoLast() {
+  if (!undoStack.length) return;
+  redoStack.push(serializeAppState());
+  restoreAppState(undoStack.pop());
+  hideToast();
+}
+
+function redoLast() {
+  if (!redoStack.length) return;
+  undoStack.push(serializeAppState());
+  restoreAppState(redoStack.pop());
+  hideToast();
+}
+
+function clearUndoHistory() {
+  undoStack.length = 0;
+  redoStack.length = 0;
+  undoBurstActive = false;
+  lastSettledState = null;
+  clearTimeout(undoBurstTimer);
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────
+// Niets blokkeert: destructieve acties gebeuren meteen, de toast is alleen
+// de "nee toch niet"-uitweg (roept undoLast aan).
+let toastHideTimer = null;
+function showToast(message, options = {}) {
+  if (!toast) return;
+  toastMessage.textContent = message;
+  toastAction.textContent = options.actionLabel || 'Ongedaan maken';
+  toastAction.style.display = options.onAction ? '' : 'none';
+  toastAction.onclick = () => {
+    hideToast();
+    if (options.onAction) options.onAction();
+  };
+  toast.hidden = false;
+  clearTimeout(toastHideTimer);
+  toastHideTimer = setTimeout(hideToast, 6000);
+}
+
+function hideToast() {
+  if (!toast) return;
+  toast.hidden = true;
+  clearTimeout(toastHideTimer);
+}
+
+// ── Autosave (IndexedDB) ─────────────────────────────────────────────────
+// Eén concept per merk, inclusief geüploade foto's (data:-URLs in de
+// carouselslide-snapshots) — localStorage's ~5-10MB quota is te krap zodra
+// er meerdere foto's in spelen; IndexedDB heeft dat probleem niet en kan het
+// al JSON-serialiseerbare state-object rechtstreeks bewaren.
+const DRAFTS_DB_NAME = 'social-generator-drafts';
+const DRAFTS_STORE = 'drafts';
+let draftsDbPromise = null;
+
+function openDraftsDB() {
+  if (draftsDbPromise) return draftsDbPromise;
+  draftsDbPromise = new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
+    const request = indexedDB.open(DRAFTS_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(DRAFTS_STORE)) {
+        request.result.createObjectStore(DRAFTS_STORE, { keyPath: 'brandKey' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
+  });
+  return draftsDbPromise;
+}
+
+async function saveDraft(brandKey, data) {
+  const db = await openDraftsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DRAFTS_STORE, 'readwrite');
+    tx.objectStore(DRAFTS_STORE).put({ brandKey, data, savedAt: Date.now() });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function loadDraft(brandKey) {
+  const db = await openDraftsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DRAFTS_STORE, 'readonly');
+    const request = tx.objectStore(DRAFTS_STORE).get(brandKey);
+    request.onsuccess = () => resolve(request.result ? request.result.data : null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function deleteDraft(brandKey) {
+  const db = await openDraftsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DRAFTS_STORE, 'readwrite');
+    tx.objectStore(DRAFTS_STORE).delete(brandKey);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Alle aanroepers zijn defensief (.catch(() => {})) zodat een omgeving zonder
+// IndexedDB (privémodus, quota) stil terugvalt op "geen autosave" in plaats
+// van de app te breken.
+function scheduleAutosave() {
+  saveDraft(state.brand, serializeAppState()).catch(() => {});
+}
+
+// Herstelt (indien aanwezig) het opgeslagen concept van het huidige merk.
+// Niets blokkeert: herstel gebeurt meteen, de toast is alleen de
+// "nee toch niet, begin opnieuw"-uitweg. Retourneert of er iets hersteld is,
+// zodat de aanroeper weet of hij zelf nog loadTemplate() moet doen.
+async function maybeRestoreDraftForCurrentBrand() {
+  let saved = null;
+  try { saved = await loadDraft(state.brand); } catch {}
+  if (!saved) return false;
+  restoreAppState(saved);
+  showToast('Sessie hersteld', {
+    actionLabel: 'Begin opnieuw',
+    onAction: () => {
+      deleteDraft(state.brand).catch(() => {});
+      clearUndoHistory();
+      resetCarouselSlides();
+      resetCurrentTemplate();
+    },
+  });
+  return true;
+}
+
 function resetCurrentTemplate() {
+  pushUndoCheckpoint();
   pendingTemplateCarryover = null;
   const slide = activeCarouselSlide();
   if (slide) slide.snapshot = null;
@@ -584,6 +858,8 @@ function resetCurrentTemplate() {
   state.backgroundColorOverride = false;
   buildStaticControls();
   loadTemplate();
+  scheduleAutosave();
+  showToast('Template gereset', { onAction: undoLast });
 }
 
 function loadTemplate() {
@@ -592,12 +868,17 @@ function loadTemplate() {
   const carouselLabel = state.carouselSlides.length > 1 ? ` · Slide ${state.activeSlideIndex + 1}/${state.carouselSlides.length}` : '';
   previewTitle.textContent = `${currentLayout().title} · ${format.label}${carouselLabel}`;
   sizePill.textContent = format.dims;
+  syncAiCurrentLayoutButton();
   document.querySelectorAll('.format-button').forEach((button) => {
     button.classList.toggle('active', button.dataset.format === state.format);
   });
   updateTemplateGalleryActive();
   preview.width = format.w;
   preview.height = format.h;
+  // A prior loadTemplate() call may still have its once-listener pending if
+  // its navigation got superseded before firing 'load' — drop it first so a
+  // fast double-switch can't leave two listeners stacked on the next load.
+  preview.removeEventListener('load', onPreviewLoad);
   preview.addEventListener('load', onPreviewLoad, { once: true });
   preview.src = templateUrl(true);
   scalePreview();
@@ -632,32 +913,46 @@ function setZoom(value) {
 async function onPreviewLoad() {
   const doc = preview.contentDocument;
   if (!doc) return;
-  const draftToApply = pendingAiDraft;
-  const hasPendingAiDraft = Boolean(draftToApply);
-  await ensureImageSlotRuntime(doc);
-  ensureBackgroundImageSlot(doc);
-  tagTemplateBackgroundImageSlots(doc);
-  makeTemplateEditable(doc);
-  applyDesignControls(doc);
-  applyTemplateCarryover(doc, pendingTemplateCarryover);
-  pendingTemplateCarryover = null;
-  buildTextFields(doc);
-  if (pendingAiDraft) {
-    applyAiDraftToCurrentTemplate(pendingAiDraft);
-    pendingAiDraft = null;
-    const slide = activeCarouselSlide();
-    if (slide && slide.draft === draftToApply) {
-      slide.snapshot = captureTemplateCarryover(doc);
-      slide.draft = null;
+  suppressDirtyTracking = true;
+  try {
+    const draftToApply = pendingAiDraft;
+    const hasPendingAiDraft = Boolean(draftToApply);
+    await ensureImageSlotRuntime(doc);
+    ensureBackgroundImageSlot(doc);
+    tagTemplateBackgroundImageSlots(doc);
+    makeTemplateEditable(doc);
+    applyDesignControls(doc);
+    applyTemplateCarryover(doc, pendingTemplateCarryover);
+    pendingTemplateCarryover = null;
+    buildTextFields(doc);
+    if (pendingAiDraft) {
+      applyAiDraftToCurrentTemplate(pendingAiDraft);
+      pendingAiDraft = null;
+      const slide = activeCarouselSlide();
+      if (slide && slide.draft === draftToApply) {
+        slide.snapshot = captureTemplateCarryover(doc);
+        slide.draft = null;
+      }
     }
-  }
-  buildImageControls();
-  if (!hasPendingAiDraft) clearSelectedElement();
-  scalePreview();
-  if (pendingSidebarFocus) {
-    const focusTarget = pendingSidebarFocus;
-    pendingSidebarFocus = null;
-    window.setTimeout(() => scrollSidebarControl(focusTarget), 0);
+    buildImageControls();
+    if (!hasPendingAiDraft) clearSelectedElement();
+    scalePreview();
+    if (pendingSidebarFocus) {
+      const focusTarget = pendingSidebarFocus;
+      pendingSidebarFocus = null;
+      window.setTimeout(() => scrollSidebarControl(focusTarget), 0);
+    }
+  } finally {
+    // MutationObserver-callbacks voor mutaties die tijdens dit blok gebeurden
+    // (bv. applyTemplateCarryover, buildTextFields) zijn al gequeued als
+    // microtask maar vuren pas ná deze synchrone functie — queueMicrotask
+    // hier zorgt dat de reset ERNA loopt, zodat die callback nog steeds
+    // suppressDirtyTracking===true ziet in plaats van een vals-positieve
+    // undo-checkpoint te pushen.
+    queueMicrotask(() => {
+      suppressDirtyTracking = false;
+      lastSettledState = serializeAppState();
+    });
   }
 }
 
@@ -938,6 +1233,10 @@ function findFullBleedVisualLayers(doc) {
 }
 
 function makeTemplateEditable(doc) {
+  // Guards against attaching duplicate listeners to the same live document
+  // if onPreviewLoad ever runs twice for one load (e.g. a leftover pending
+  // listener from a superseded navigation).
+  if (doc.body.classList.contains('generator-editing')) return;
   doc.body.classList.add('generator-editing');
   const style = doc.createElement('style');
   style.textContent = `
@@ -994,11 +1293,26 @@ function makeTemplateEditable(doc) {
     element.dataset.generatorText = String(index);
     element.dataset.generatorVisible = element.dataset.generatorVisible || 'true';
     element.dataset.generatorOriginalText = element.dataset.generatorOriginalText || element.textContent;
+    // Hoeveel regels het ORIGINELE ontwerp voor dit veld gebruikte — de
+    // "safe zone" voor tekst-passend-maken. Veel templates begrenzen een
+    // tekstveld alleen in breedte (max-width), niet in hoogte, dus zonder
+    // dit zou langere AI-tekst bij gelijke breedte gewoon een extra regel
+    // (en dus meer hoogte dan het ontwerp voorzag) kunnen krijgen zonder dat
+    // fitTextToAvailableSpace dat als overflow herkent.
+    element.dataset.generatorOriginalLines = element.dataset.generatorOriginalLines || String(estimatedLineCount(element));
     element.dataset.generatorOriginalStyle = element.dataset.generatorOriginalStyle || (element.getAttribute('style') || '');
     element.dataset.generatorOriginalDisplay = element.dataset.generatorOriginalDisplay || element.style.display || '';
     element.dataset.generatorBaseTransform = element.dataset.generatorBaseTransform || element.style.transform || '';
     element.dataset.generatorMoveX = element.dataset.generatorMoveX || '0';
     element.dataset.generatorMoveY = element.dataset.generatorMoveY || '0';
+    // Safety net so text never visually spills past its own box, even when
+    // fitTextToAvailableSpace can't shrink its way out (e.g. a container
+    // whose width is set in ch/em and scales together with the font size,
+    // so shrinking never changes the wrap ratio). Set as an inline style
+    // rather than a stylesheet rule so it survives cloneNode() into the PNG
+    // export, unlike the [data-generator-text] attribute it could otherwise
+    // have been scoped to.
+    element.style.overflowWrap = 'break-word';
     enableTextLineBreaks(element);
     element.contentEditable = 'true';
     element.spellcheck = false;
@@ -1056,6 +1370,22 @@ function makeTemplateEditable(doc) {
       handlePreviewTextInteraction(event, doc);
     }, true);
     canvas.addEventListener('click', (event) => routePreviewElementClick(event, doc));
+
+    // Catches live edits (typing, image swaps, visibility toggles) for
+    // undo/autosave without needing to instrument every individual handler.
+    // suppressDirtyTracking (set for the duration of onPreviewLoad) filters
+    // out this same observer's own setup-driven mutations (carryover
+    // restore, background-slot creation) so they aren't mistaken for a
+    // fresh user edit.
+    const win = doc.defaultView;
+    if (win && win.MutationObserver) {
+      new win.MutationObserver(() => markDirty()).observe(canvas, {
+        attributes: true,
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
   }
 }
 
@@ -1176,6 +1506,12 @@ function selectPreviewElement(doc, element, label = '') {
 function scrollSidebarControl(control) {
   const block = control && control.closest('.control-block');
   if (!block) return;
+  // Enige plek die daadwerkelijke gebruikersintentie vertegenwoordigt
+  // ("breng dit onder de aandacht" — canvas-klik, AI-resultaat,
+  // carousel-focus) — vandaar hier de tab-wissel, niet in het bredere
+  // openSidebarBlock (dat ook passief draait, bv. bij elke template-load).
+  const tabPanel = block.closest('.sidebar-tab-panel');
+  if (tabPanel) activateSidebarTab(tabPanel.dataset.tabPanel);
   document.querySelectorAll('.control-block.sidebar-target').forEach((item) => item.classList.remove('sidebar-target'));
   setSidebarSelection(control);
   openSidebarBlock(block);
@@ -1373,6 +1709,7 @@ function renderSelectedImageControls() {
     state.selectedElement = { type: null, label: '' };
     return renderSelectedElementControls();
   }
+  syncSlotFilterState(slot);
   const view = slot.getView ? slot.getView() : { s: 1, x: 0, y: 0 };
   const placeholder = imageSlotLabel(slot, state.selectedImageSlot);
   const filled = slot.hasAttribute('data-filled');
@@ -2016,10 +2353,26 @@ function fitTextToAvailableSpace(element, options = {}) {
   element.style.fontSize = `${maxSize}px`;
   let size = maxSize;
   let changed = currentSize !== maxSize;
+  let checkedContainer = false;
   while (size > minSize && textOverflowsAvailableSpace(element)) {
+    const sizeBefore = size;
+    const widthBefore = element.clientWidth;
     size -= size > 44 ? 4 : size > 24 ? 2 : 1;
     element.style.fontSize = `${Math.max(minSize, size)}px`;
     changed = true;
+    if (!checkedContainer) {
+      checkedContainer = true;
+      const widthAfter = element.clientWidth;
+      // A container sized in font-relative units (ch/em) shrinks in
+      // lockstep with the font, so the text-to-box ratio never improves —
+      // racing further down would just make the text unreadable for no
+      // benefit. overflow-wrap (set in makeTemplateEditable) already stops
+      // it from spilling past its own edge regardless.
+      if (widthBefore > 0 && widthAfter > 0 && sizeBefore > 0) {
+        const drift = Math.abs(widthAfter / widthBefore - size / sizeBefore);
+        if (drift < 0.03) break;
+      }
+    }
   }
   if (!options.force && !changed) return false;
   return changed || textOverflowsAvailableSpace(element);
@@ -2036,7 +2389,26 @@ function textOverflowsAvailableSpace(element) {
   );
   const scrollOverflow = Boolean(element.clientWidth && element.scrollWidth > element.clientWidth + 1) ||
     Boolean(element.clientHeight && element.scrollHeight > element.clientHeight + 1);
-  return visualOverflow || scrollOverflow;
+  // Sommige templates begrenzen een tekstveld alleen in breedte (max-width),
+  // niet in hoogte — dan zien bovenstaande checks geen overflow, ook al
+  // neemt de tekst meer regels in dan het originele ontwerp voorzag. Dat
+  // duwt het element buiten de bedoelde "safe zone" van het template.
+  const originalLines = Number(element.dataset.generatorOriginalLines);
+  const linesOverflow = Number.isFinite(originalLines) && originalLines > 0 &&
+    estimatedLineCount(element) > originalLines;
+  return visualOverflow || scrollOverflow || linesOverflow;
+}
+
+// Ruwe regelschatting op basis van gerenderde hoogte / regelhoogte — precies
+// genoeg om te bepalen of tekst meer regels beslaat dan het origineel, zonder
+// dat we echte tekstregels hoeven te tellen (lastig met wrapping/spans).
+function estimatedLineCount(element) {
+  const computed = element.ownerDocument.defaultView.getComputedStyle(element);
+  const lineHeight = parseFloat(computed.lineHeight);
+  const fontSize = parseFloat(computed.fontSize) || 16;
+  const lh = Number.isFinite(lineHeight) ? lineHeight : fontSize * 1.2;
+  if (!lh) return 1;
+  return Math.max(1, Math.round(element.scrollHeight / lh));
 }
 
 function textFitBounds(element) {
@@ -2168,6 +2540,7 @@ function buildImageControls() {
 
   state.selectedImageSlot = Math.max(0, Math.min(state.selectedImageSlot, state.imageSlots.length - 1));
   const slot = selectedImageSlot();
+  syncSlotFilterState(slot);
   const view = slot && slot.getView ? slot.getView() : { s: 1, x: 0, y: 0 };
   const placeholder = slot.getAttribute('placeholder') || `Afbeelding ${state.selectedImageSlot + 1}`;
   const filled = slot.hasAttribute('data-filled');
@@ -2321,7 +2694,18 @@ function highlightSelectedImageSlot(options = {}) {
 
 function applySlotFilter(slot) {
   if (!slot) return;
+  // Persist the choice on the slot itself so a later applyImageTreatment()
+  // (triggered by any unrelated design change) doesn't wipe this slot's
+  // custom filter back to the global default.
+  slot.dataset.generatorFilterPreset = state.imageFilterPreset;
   slot.style.filter = imageFilterValue(state.imageFilterPreset, state.imageFilterStrength);
+}
+
+// Reads the filter preset that applies to this slot (its own override, or
+// the global default) into state so the sidebar shows the right value when
+// the selected slot changes.
+function syncSlotFilterState(slot) {
+  state.imageFilterPreset = (slot && slot.dataset.generatorFilterPreset) || state.imageFilter;
 }
 
 function backgroundImageOpacity(slot) {
@@ -2354,14 +2738,17 @@ function removeSelectedImageSlot() {
 function resetSelectedImageSlot() {
   const slot = selectedImageSlot();
   if (!slot) return;
-  state.imageFilterPreset = DESIGN_BASELINE.imageFilterPreset;
+  // Drop this slot's own filter override so it goes back to inheriting the
+  // global default, without touching the global filter state itself (that
+  // would have bled into every other image slot).
+  delete slot.dataset.generatorFilterPreset;
   state.imageFilterStrength = DESIGN_BASELINE.imageFilterStrength;
   if (slot.setView) {
     slot.setView({ s: 1, x: 0, y: 0 });
     if (slot.commitView) slot.commitView();
   }
   setBackgroundImageOpacity(slot, 100);
-  applySlotFilter(slot);
+  if (preview.contentDocument) applyImageTreatment(preview.contentDocument);
   buildImageControls();
   syncImageFilterStrengthControls();
 }
@@ -2369,6 +2756,23 @@ function resetSelectedImageSlot() {
 function syncFieldFromPreview(index, element) {
   const textarea = textFields.querySelector(`textarea[data-index="${index}"]`);
   if (textarea) textarea.value = element.textContent;
+}
+
+// Raw text — callers building innerHTML must escapeHtml() it themselves;
+// .textContent assignments (syncAiCurrentLayoutButton, the click handler's
+// button reset) use it as-is since textContent doesn't interpret markup.
+function aiCurrentLayoutButtonLabel() {
+  return `Vul "${currentLayout().title}" met AI`;
+}
+
+// De labeltekst noemt de actieve layout bij naam — dit houdt hem in sync
+// zonder het hele AI-paneel (en eventuele voorstellen) opnieuw te bouwen
+// telkens als state.layout verandert (layoutwissel, carousel-slide,
+// AI-toepassing, undo/redo, autosave-herstel — die lopen allemaal via
+// loadTemplate()).
+function syncAiCurrentLayoutButton() {
+  const button = aiControls && aiControls.querySelector('#aiGenerateCurrent');
+  if (button) button.textContent = aiCurrentLayoutButtonLabel();
 }
 
 function buildAiControls(results = []) {
@@ -2380,11 +2784,49 @@ function buildAiControls(results = []) {
       <button class="primary-action full" type="button" id="aiGenerate">Kies templates + vul teksten</button>
       <button class="reset-button full" type="button" id="aiGenerateCarousel">Maak carousel met AI</button>
       <p class="ai-note">Start hier: de assistent kiest de beste layout, vult alle tekstlagen per template en laat jou daarna finetunen.</p>
+      <div class="ai-current-layout-block">
+        <button class="reset-button full" type="button" id="aiGenerateCurrent">${escapeHtml(aiCurrentLayoutButtonLabel())}</button>
+        <p class="ai-note">Heb je deze layout al gekozen? Het ontwerp blijft dan exact zo — de AI schrijft alleen de tekst.</p>
+      </div>
     </div>
     <div class="ai-results" id="aiResults">
       ${results.length ? results.map(aiCandidateCard).join('') : '<p class="empty-state">Nog geen voorstellen.</p>'}
     </div>
   `;
+
+  aiControls.querySelector('#aiGenerateCurrent').addEventListener('click', async () => {
+    const caption = aiControls.querySelector('#aiCaption').value.trim();
+    const results = aiControls.querySelector('#aiResults');
+    const button = aiControls.querySelector('#aiGenerateCurrent');
+    if (!caption) {
+      results.innerHTML = '<p class="empty-state">Plak eerst een caption of briefing.</p>';
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'AI vult deze layout...';
+    results.innerHTML = `<p class="empty-state">AI schrijft tekst voor "${escapeHtml(currentLayout().title)}"...</p>`;
+    const analysis = analyzeCaption(caption);
+    try {
+      const candidates = await requestAiCurrentLayoutCandidate(caption, analysis);
+      results.innerHTML = candidates.map(aiCandidateCard).join('');
+      bindAiCandidateButtons(candidates, analysis);
+    } catch (error) {
+      const candidate = {
+        layout: state.layout,
+        title: currentLayout().title,
+        score: 70,
+        reason: 'Lokaal voorstel (AI niet bereikbaar) voor de huidige layout.',
+      };
+      results.innerHTML = `
+        <p class="empty-state">OpenAI is nog niet bereikbaar: ${escapeHtml(error.message)} Lokaal voorstel hieronder.</p>
+        ${aiCandidateCard(candidate, 0)}
+      `;
+      bindAiCandidateButtons([candidate], analysis);
+    } finally {
+      button.disabled = false;
+      button.textContent = aiCurrentLayoutButtonLabel();
+    }
+  });
 
   aiControls.querySelector('#aiGenerate').addEventListener('click', async () => {
     const caption = aiControls.querySelector('#aiCaption').value.trim();
@@ -2459,6 +2901,7 @@ function buildAiControls(results = []) {
 function createCarouselFromAiCandidates(candidates) {
   const usable = candidates.filter((candidate) => LAYOUTS.some((layout) => layout.key === candidate.layout)).slice(0, 5);
   if (!usable.length) return;
+  pushUndoCheckpoint();
   saveActiveCarouselSlide();
   state.carouselSlides = usable.map((candidate, index) => createCarouselSlide(
     index + 1,
@@ -2481,6 +2924,8 @@ function createCarouselFromAiCandidates(candidates) {
   renderTemplateGallery();
   renderCarouselControls();
   loadTemplate();
+  scheduleAutosave();
+  showToast('Carousel vervangen door AI-voorstel', { onAction: undoLast });
 }
 
 function localCarouselCandidates(analysis) {
@@ -2592,8 +3037,14 @@ async function requestAiCarouselCandidates(caption, fallbackAnalysis) {
   return requestAiCandidates(caption, fallbackAnalysis, 'carousel');
 }
 
-async function requestAiCandidates(caption, fallbackAnalysis, mode = 'single') {
-  const layoutManifest = await buildAiLayoutManifest();
+// Beperkt de AI tot de al-gekozen layout: geen andere template kan terugkomen,
+// het ontwerp blijft dus altijd behouden.
+async function requestAiCurrentLayoutCandidate(caption, fallbackAnalysis) {
+  return requestAiCandidates(caption, fallbackAnalysis, 'current', [currentLayout()]);
+}
+
+async function requestAiCandidates(caption, fallbackAnalysis, mode = 'single', layoutsOverride = null) {
+  const layoutManifest = await buildAiLayoutManifest(layoutsOverride || LAYOUTS);
   const response = await fetch('/api/ai-fill', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2613,7 +3064,8 @@ async function requestAiCandidates(caption, fallbackAnalysis, mode = 'single') {
     throw new Error(payload.error || `API gaf status ${response.status}.`);
   }
 
-  return normalizeAiCandidates(payload, fallbackAnalysis, mode === 'carousel' ? 5 : 3);
+  const limit = mode === 'carousel' ? 5 : mode === 'current' ? 1 : 3;
+  return normalizeAiCandidates(payload, fallbackAnalysis, limit);
 }
 
 function normalizeAiCandidates(payload, fallbackAnalysis, limit = 3) {
@@ -2650,10 +3102,10 @@ function normalizeAiCandidates(payload, fallbackAnalysis, limit = 3) {
   return normalized;
 }
 
-async function buildAiLayoutManifest() {
+async function buildAiLayoutManifest(layouts = LAYOUTS) {
   const basePath = APP_CONFIG.templates && APP_CONFIG.templates.basePath;
   const format = FORMATS.some((item) => item.key === state.format) ? state.format : (APP_CONFIG.defaults && APP_CONFIG.defaults.format) || 'square';
-  const manifest = await Promise.all(LAYOUTS.map(async (layout) => {
+  const manifest = await Promise.all(layouts.map(async (layout) => {
     const fields = await readAiLayoutFields(basePath, layout.key, format);
     return {
       key: layout.key,
@@ -3447,6 +3899,7 @@ function applyDesignControls(doc) {
   if (!doc) return;
   applyColorVariables(doc);
   applyLogoControls(doc);
+  markDirty();
 }
 
 function applyColorVariables(doc) {
@@ -3602,6 +4055,7 @@ function applySystemPreset(key) {
 }
 
 function resetLogoControls() {
+  pushUndoCheckpoint();
   state.logoScale = DESIGN_BASELINE.logoScale;
   state.logoColor = DESIGN_BASELINE.logoColor;
   state.logoMode = DESIGN_BASELINE.logoMode;
@@ -3609,6 +4063,8 @@ function resetLogoControls() {
   syncLogoControls();
   buildStaticControls();
   applyDesignControls(preview.contentDocument);
+  scheduleAutosave();
+  showToast('Logo gereset', { onAction: undoLast });
 }
 
 function syncLogoControls() {
@@ -3624,13 +4080,17 @@ function syncLogoControls() {
 }
 
 function resetColorControls() {
+  pushUndoCheckpoint();
   state.colors = { ...DESIGN_BASELINE.colors };
   state.backgroundColorOverride = false;
   syncColorControls();
   applyDesignControls(preview.contentDocument);
+  scheduleAutosave();
+  showToast('Kleuren gereset', { onAction: undoLast });
 }
 
 function resetSystemControls() {
+  pushUndoCheckpoint();
   state.colors = { ...DESIGN_BASELINE.colors };
   state.backgroundColorOverride = false;
   state.imageFilter = DESIGN_BASELINE.imageFilter;
@@ -3638,6 +4098,7 @@ function resetSystemControls() {
   state.imageFilterStrength = DESIGN_BASELINE.imageFilterStrength;
   state.accentWeight = DESIGN_BASELINE.accentWeight;
   state.cornerStyle = DESIGN_BASELINE.cornerStyle;
+  state.imageSlots.forEach((slot) => delete slot.dataset.generatorFilterPreset);
   syncColorControls();
   syncImageFilterStrengthControls();
   const accentInput = systemControls.querySelector('#accentWeight');
@@ -3649,6 +4110,8 @@ function resetSystemControls() {
   const slotFilter = imageControls.querySelector('#slotFilter');
   if (slotFilter) updateSegmented(slotFilter, state.imageFilterPreset, 'slotFilter');
   applyDesignControls(preview.contentDocument);
+  scheduleAutosave();
+  showToast('Design system gereset', { onAction: undoLast });
 }
 
 function setAccentColor(color) {
@@ -3666,11 +4129,14 @@ function setBackgroundColor(color) {
 }
 
 function resetBackgroundColor() {
+  pushUndoCheckpoint();
   state.colors.offwhite = DESIGN_BASELINE.colors.offwhite || DEFAULT_COLORS.offwhite;
   state.backgroundColorOverride = false;
   syncColorControls();
   setSidebarSelection(backgroundControls);
   applyDesignControls(preview.contentDocument);
+  scheduleAutosave();
+  showToast('Achtergrondkleur gereset', { onAction: undoLast });
 }
 
 function setColorToken(key, color) {
@@ -3742,9 +4208,9 @@ function applyTypePreset(key) {
 }
 
 function applyImageTreatment(doc) {
-  const filter = imageFilterValue(state.imageFilter, state.imageFilterStrength);
   doc.querySelectorAll('image-slot').forEach((slot) => {
-    slot.style.filter = filter;
+    const preset = slot.dataset.generatorFilterPreset || state.imageFilter;
+    slot.style.filter = imageFilterValue(preset, state.imageFilterStrength);
   });
 }
 
@@ -3946,7 +4412,19 @@ function exportFileName(extension = 'png') {
   const slidePart = state.carouselSlides.length > 1
     ? `-slide-${String(state.activeSlideIndex + 1).padStart(2, '0')}`
     : '';
-  return `${exportPrefix()}-${state.layout}-${state.format}${slidePart}.${extension}`;
+  return `${exportPrefix()}-${state.layout}-${state.format}${slidePart}-${uniqueExportStamp()}.${extension}`;
+}
+
+// Tijdstempel + korte random suffix zodat opeenvolgende exports van dezelfde
+// template/formaat elkaar nooit overschrijven, ook niet binnen dezelfde
+// seconde (bv. bij snel meerdere formaten achter elkaar downloaden).
+function uniqueExportStamp() {
+  const now = new Date();
+  const pad = (value) => String(value).padStart(2, '0');
+  const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const rand = Math.random().toString(36).slice(2, 6);
+  return `${date}-${time}-${rand}`;
 }
 
 function ensureFrameExporter(doc) {
@@ -4186,7 +4664,8 @@ function round(value) {
 async function bootstrap() {
   await loadAppConfig();
   initControls();
-  loadTemplate();
+  const restored = await maybeRestoreDraftForCurrentBrand();
+  if (!restored) loadTemplate();
 }
 
 bootstrap();

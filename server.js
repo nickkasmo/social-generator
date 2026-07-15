@@ -31,9 +31,12 @@ app.post("/api/ai-fill", async (req, res) => {
     }
 
     const carouselMode = mode === "carousel";
+    const currentLayoutMode = mode === "current";
     const slideCount = Math.max(3, Math.min(5, Number(maxSlides) || 4));
     const assistantJob = carouselMode
       ? `create a coherent carousel sequence of ${slideCount} slides. Each returned candidate is one slide in the carousel.`
+      : currentLayoutMode
+      ? `write ready-to-use Dutch text for every text layer of the one template provided. The user already picked this exact layout — your only job is to fill it well, not to judge or replace it.`
       : `recommend up to three fitting templates from the provided template manifest, and for each template provide ready-to-use Dutch text for every listed text layer.`;
     const taskInstructions = carouselMode ? `
 CAROUSEL MODE
@@ -50,6 +53,12 @@ CAROUSEL MODE
 - Add "slideTitle" for each candidate, e.g. "Hook", "Context", "Bewijs", "Actie".
 - Return 3 to ${slideCount} candidates.
 - Every slide must have different text. Do not repeat the same headline/body on every slide.
+` : currentLayoutMode ? `
+CURRENT LAYOUT MODE
+- Exactly one template is provided. Do not evaluate whether it fits — the user already chose it.
+- Return exactly one candidate, using that template's layout key.
+- Score is not used for a decision here; set it to 90.
+- Focus entirely on writing the best possible Dutch copy for this specific template's fields.
 ` : `
 SINGLE POST MODE
 - Suggest up to three fitting layouts.
@@ -163,7 +172,7 @@ Formaat:
 ${format || ""}
 
 Modus:
-${carouselMode ? "carousel" : "single"}
+${carouselMode ? "carousel" : currentLayoutMode ? "current-layout" : "single"}
 
 Beschikbare templates:
 ${JSON.stringify(layouts)}

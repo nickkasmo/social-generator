@@ -636,8 +636,16 @@
       this._ring.style.display = mask ? 'none' : '';
 
       // Controls and reframe entry gate on this so share links stay read-only.
-      const editable = !!(window.omelette && window.omelette.writeFile);
-      this.toggleAttribute('data-editable', editable);
+      // Inside the omelette host, editability is fully derived from the
+      // bridge. Outside it (e.g. an app that manages editability itself via
+      // setAttribute('data-editable', ...)), don't fight that: only force
+      // the attribute on when the bridge says so, and otherwise leave
+      // whatever the host already set alone instead of clearing it on every
+      // re-render.
+      if (window.omelette && window.omelette.writeFile) {
+        this.toggleAttribute('data-editable', true);
+      }
+      const editable = this.hasAttribute('data-editable');
       this._sub.style.display = editable ? '' : 'none';
 
       // Content. The sidecar is also writable by the agent's write_file
