@@ -958,7 +958,12 @@ async function onPreviewLoad() {
 
 function captureTemplateCarryover(doc) {
   if (!doc) return null;
+  const format = currentFormat();
   return {
+    format: state.format,
+    layout: state.layout,
+    width: format && format.w,
+    height: format && format.h,
     text: findEditableTextNodes(doc).map((element, index) => ({
       index,
       key: textCarryKey(element, index),
@@ -966,22 +971,26 @@ function captureTemplateCarryover(doc) {
       originalText: element.dataset.generatorOriginalText || '',
       text: element.textContent,
       visible: element.dataset.generatorVisible !== 'false',
+      color: textElementColor(element),
       styles: serializableInlineStyleOverrides(element),
       moveX: Number(element.dataset.generatorMoveX || 0),
       moveY: Number(element.dataset.generatorMoveY || 0),
     })),
     images: [...doc.querySelectorAll('.canvas image-slot')].map((slot, index) => {
-      const image = slot.shadowRoot && slot.shadowRoot.querySelector('.frame img');
-      const src = image && image.getAttribute('src');
+      const stored = imageSlotValue(slot);
       const view = slot.getView ? slot.getView() : { s: 1, x: 0, y: 0 };
+      const background = slot.hasAttribute('data-generator-background-image');
       return {
         index,
+        foregroundIndex: background ? null : [...doc.querySelectorAll('.canvas image-slot:not([data-generator-background-image])')].indexOf(slot),
         key: imageSlotCarryKey(slot, index),
         placeholder: slot.getAttribute('placeholder') || '',
-        background: slot.hasAttribute('data-generator-background-image'),
+        background,
+        templateBackground: slot.hasAttribute('data-generator-template-background-image'),
+        generatedBackground: slot.hasAttribute('data-generator-generated-background-image'),
         opacity: backgroundImageOpacity(slot),
-        src: src && /^data:image\//i.test(src) ? src : '',
-        view,
+        src: stored && stored.u && /^data:image\//i.test(stored.u) ? stored.u : '',
+        view: stored || view,
         filter: slot.style.filter || '',
       };
     }).filter((item) => item.src),
@@ -994,6 +1003,8 @@ function captureTemplateCarryover(doc) {
 
 function applyTemplateCarryover(doc, snapshot) {
   if (!doc || !snapshot) return;
+  const scale = carryoverScale(snapshot);
+  const sameLayoutFormatSwitch = snapshot.layout === state.layout && snapshot.format && snapshot.format !== state.format;
   const textElements = findEditableTextNodes(doc);
   const usedTextElements = new Set();
   (snapshot.text || []).forEach((item, index) => {
@@ -1003,8 +1014,9 @@ function applyTemplateCarryover(doc, snapshot) {
     const shouldApplyText = carryoverTextWasEdited(element, item);
     if (shouldApplyText) setEditableTextValue(element, item.text || '');
     applySerializedInlineStyles(element, item.styles || []);
-    element.dataset.generatorMoveX = String(clampMove(item.moveX || 0));
-    element.dataset.generatorMoveY = String(clampMove(item.moveY || 0));
+    if (sameLayoutFormatSwitch && item.color) element.style.color = item.color;
+    element.dataset.generatorMoveX = String(scaleMoveValue(item.moveX || 0, scale.x));
+    element.dataset.generatorMoveY = String(scaleMoveValue(item.moveY || 0, scale.y));
     applyTextMove(element);
     setTextVisibility(element, item.visible !== false);
   });
@@ -1036,6 +1048,31 @@ function applyTemplateCarryover(doc, snapshot) {
     const logo = logos[item.index];
     if (logo) setLogoVisibility(logo, item.visible !== false);
   });
+}
+
+function carryoverScale(snapshot) {
+  const target = currentFormat();
+  if (!target) return { x: 1, y: 1 };
+  const sourceW = Number(snapshot && snapshot.width) || target.w;
+  const sourceH = Number(snapshot && snapshot.height) || target.h;
+  const x = sourceW ? target.w / sourceW : 1;
+  const y = sourceH ? target.h / sourceH : 1;
+  return { x, y };
+}
+
+function scaleMoveValue(value, factor) {
+  return clampMove((Number(value) || 0) * (Number.isFinite(factor) ? factor : 1));
+}
+
+function imageSlotValue(slot) {
+  if (!slot) return null;
+  if (typeof slot.getImageValue === 'function') return slot.getImageValue();
+  const view = slot.getView ? slot.getView() : { s: 1, x: 0, y: 0 };
+  const userUrl = slot._userUrl || (slot._local && slot._local.u);
+  if (userUrl && /^data:image\//i.test(userUrl)) return { u: userUrl, ...view };
+  const image = slot.shadowRoot && slot.shadowRoot.querySelector('.frame img');
+  const src = image && image.getAttribute('src');
+  return src && /^data:image\//i.test(src) ? { u: src, ...view } : null;
 }
 
 function serializableInlineStyleOverrides(element) {
@@ -1120,17 +1157,35 @@ function imageSlotCarryKey(slot, index) {
 }
 
 function findCarryoverImageSlot(slots, item, used) {
-  const available = slots.filter((slot) => !used.has(slot));
+  const isBackgroundSlot = (slot) => slot.hasAttribute('data-generator-background-image');
+  let available = slots.filter((slot) => !used.has(slot));
   if (item.background) {
-    const background = available.find((slot) => slot.hasAttribute('data-generator-background-image'));
+    let background = null;
+    const placeholder = cleanEditableText(item.placeholder || '').toLowerCase();
+    const looksLikeGeneratedBackground = /achtergrondafbeelding|achtergrondfoto|background image/.test(placeholder);
+    const looksLikeTemplateBackground = placeholder && !looksLikeGeneratedBackground;
+    if (item.templateBackground || looksLikeTemplateBackground) {
+      background = available.find((slot) => slot.hasAttribute('data-generator-template-background-image'));
+    } else if (item.generatedBackground || looksLikeGeneratedBackground) {
+      background = available.find((slot) => slot.hasAttribute('data-generator-generated-background-image'));
+    }
+    background = background || available.find((slot) => {
+      if (!isBackgroundSlot(slot)) return false;
+      if (item.templateBackground) return !slot.hasAttribute('data-generator-generated-background-image');
+      if (item.generatedBackground) return !slot.hasAttribute('data-generator-template-background-image');
+      return true;
+    });
     if (background) return background;
+  } else {
+    available = available.filter((slot) => !isBackgroundSlot(slot));
   }
-  const byKey = slots.find((slot, index) => !used.has(slot) && imageSlotCarryKey(slot, index) === item.key);
+  const byKey = available.find((slot, index) => imageSlotCarryKey(slot, index) === item.key);
   if (byKey) return byKey;
   const byPlaceholder = available.find((slot) => (
     (slot.getAttribute('placeholder') || '') === item.placeholder
   ));
-  const sameIndex = slots[item.index];
+  const fallbackIndex = item.background ? item.index : Number.isFinite(item.foregroundIndex) ? item.foregroundIndex : item.index;
+  const sameIndex = available[fallbackIndex];
   return byPlaceholder || (!used.has(sameIndex) ? sameIndex : null) || available[0] || null;
 }
 
@@ -1146,7 +1201,7 @@ async function ensureImageSlotRuntime(doc) {
     }
     const script = doc.createElement('script');
     script.dataset.generatorImageSlotRuntime = 'true';
-    script.src = `${APP_CONFIG.runtimeBasePath || '../../../../'}image-slot.js`;
+    script.src = `${APP_CONFIG.runtimeBasePath || '../../../../'}image-slot.js?v=4`;
     script.onload = resolve;
     script.onerror = resolve;
     doc.head.appendChild(script);
@@ -1160,6 +1215,7 @@ function ensureBackgroundImageSlot(doc) {
   const slot = doc.createElement('image-slot');
   slot.id = `generator-background-${state.brand}-${state.layout}-${state.format}`;
   slot.dataset.generatorBackgroundImage = 'true';
+  slot.dataset.generatorGeneratedBackgroundImage = 'true';
   slot.setAttribute('placeholder', 'Achtergrondafbeelding');
   slot.setAttribute('shape', 'rect');
   slot.setAttribute('fit', 'cover');
@@ -1591,6 +1647,44 @@ function selectedBrandSwatches(target) {
   </div>`;
 }
 
+function rangeWithNumber(rangeHtml, numberAttrs) {
+  return `<div class="range-with-number">
+    ${rangeHtml}
+    <input class="manual-value-input" type="number" inputmode="numeric" ${numberAttrs}>
+  </div>`;
+}
+
+function bindRangeNumberControls(container, rangeSelector, numberSelector, callback) {
+  const range = container.querySelector(rangeSelector);
+  const number = container.querySelector(numberSelector);
+  if (!range) return;
+  const min = Number(range.min);
+  const max = Number(range.max);
+  const step = Number(range.step) || 1;
+  const normalize = (value) => {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return Number(range.value) || 0;
+    const clipped = Math.max(min, Math.min(max, numeric));
+    if (step >= 1) return Math.round(clipped);
+    const decimals = String(range.step || '').split('.')[1]?.length || 2;
+    return Number(clipped.toFixed(decimals));
+  };
+  const apply = (value, options = {}) => {
+    const next = normalize(value);
+    range.value = String(next);
+    if (number && options.syncNumber !== false) number.value = String(next);
+    callback(next);
+  };
+  range.addEventListener('input', () => apply(range.value));
+  if (number) {
+    number.addEventListener('input', () => {
+      if (number.value === '' || number.value === '-') return;
+      apply(number.value, { syncNumber: false });
+    });
+    number.addEventListener('change', () => apply(number.value));
+  }
+}
+
 function renderSelectedTextControls() {
   const element = selectedField();
   if (!element) {
@@ -1620,11 +1714,14 @@ function renderSelectedTextControls() {
         <input id="selectedTextColorText" type="text" value="${color}">
       </div>
     </div>
-    <details class="selected-advanced">
+    <details class="selected-advanced" open>
       <summary>Fijnafstelling tekst</summary>
       <div class="control-row">
         <label for="selectedTextSize"><span>Grootte</span><span id="selectedTextSizeValue">${values.size}px</span></label>
-        <input id="selectedTextSize" type="range" min="8" max="360" step="1" value="${values.size}">
+        ${rangeWithNumber(
+          `<input id="selectedTextSize" type="range" min="8" max="360" step="1" value="${values.size}">`,
+          `id="selectedTextSizeNumber" min="8" max="360" step="1" value="${values.size}" aria-label="Grootte in pixels"`
+        )}
       </div>
       <div class="control-row">
         <label for="selectedTextLine"><span>Regelhoogte</span><span id="selectedTextLineValue">${values.lineHeight}</span></label>
@@ -1640,11 +1737,17 @@ function renderSelectedTextControls() {
       </div>
       <div class="control-row">
         <label for="selectedTextMoveX"><span>Positie X</span><span id="selectedTextMoveXValue">${values.moveX}px</span></label>
-        <input id="selectedTextMoveX" type="range" min="-600" max="600" step="1" value="${values.moveX}">
+        ${rangeWithNumber(
+          `<input id="selectedTextMoveX" type="range" min="-600" max="600" step="1" value="${values.moveX}">`,
+          `id="selectedTextMoveXNumber" min="-600" max="600" step="1" value="${values.moveX}" aria-label="Positie X in pixels"`
+        )}
       </div>
       <div class="control-row">
         <label for="selectedTextMoveY"><span>Positie Y</span><span id="selectedTextMoveYValue">${values.moveY}px</span></label>
-        <input id="selectedTextMoveY" type="range" min="-600" max="600" step="1" value="${values.moveY}">
+        ${rangeWithNumber(
+          `<input id="selectedTextMoveY" type="range" min="-600" max="600" step="1" value="${values.moveY}">`,
+          `id="selectedTextMoveYNumber" min="-600" max="600" step="1" value="${values.moveY}" aria-label="Positie Y in pixels"`
+        )}
       </div>
     </details>
     <button class="reset-button full" type="button" id="selectedTextFit">Maak tekst passend</button>
@@ -1673,9 +1776,9 @@ function renderSelectedTextControls() {
   selectedElementControls.querySelectorAll('[data-selected-brand-color="text"]').forEach((button) => {
     button.addEventListener('click', () => setTextFieldColor(index, button.dataset.color));
   });
-  selectedElementControls.querySelector('#selectedTextSize').addEventListener('input', (event) => {
-    setTextFontSize(index, Number(event.target.value));
-    selectedElementControls.querySelector('#selectedTextSizeValue').textContent = `${Math.round(Number(event.target.value))}px`;
+  bindRangeNumberControls(selectedElementControls, '#selectedTextSize', '#selectedTextSizeNumber', (value) => {
+    setTextFontSize(index, value);
+    selectedElementControls.querySelector('#selectedTextSizeValue').textContent = `${Math.round(value)}px`;
   });
   selectedElementControls.querySelector('#selectedTextLine').addEventListener('input', (event) => {
     setTextLineHeight(index, Number(event.target.value));
@@ -1686,13 +1789,13 @@ function renderSelectedTextControls() {
     if (button) setTextAlign(index, button.dataset.align);
   });
   updateSegmented(selectedElementControls.querySelector('#selectedTextAlign'), values.align, 'align');
-  selectedElementControls.querySelector('#selectedTextMoveX').addEventListener('input', (event) => {
-    setTextMove(index, { x: Number(event.target.value) });
-    selectedElementControls.querySelector('#selectedTextMoveXValue').textContent = `${event.target.value}px`;
+  bindRangeNumberControls(selectedElementControls, '#selectedTextMoveX', '#selectedTextMoveXNumber', (value) => {
+    setTextMove(index, { x: value });
+    selectedElementControls.querySelector('#selectedTextMoveXValue').textContent = `${value}px`;
   });
-  selectedElementControls.querySelector('#selectedTextMoveY').addEventListener('input', (event) => {
-    setTextMove(index, { y: Number(event.target.value) });
-    selectedElementControls.querySelector('#selectedTextMoveYValue').textContent = `${event.target.value}px`;
+  bindRangeNumberControls(selectedElementControls, '#selectedTextMoveY', '#selectedTextMoveYNumber', (value) => {
+    setTextMove(index, { y: value });
+    selectedElementControls.querySelector('#selectedTextMoveYValue').textContent = `${value}px`;
   });
   selectedElementControls.querySelector('#selectedTextFit').addEventListener('click', () => {
     fitTextElement(index);
@@ -2098,7 +2201,10 @@ function buildTextFields(doc) {
         <summary>Bewerk tekst</summary>
         <div class="inline-control">
           <label for="field-size-${index}"><span>Grootte</span><span data-inline-size-value="${index}">${values.size}px</span></label>
-          <input id="field-size-${index}" type="range" min="8" max="360" step="1" data-inline-size="${index}" value="${values.size}">
+          ${rangeWithNumber(
+            `<input id="field-size-${index}" type="range" min="8" max="360" step="1" data-inline-size="${index}" value="${values.size}">`,
+            `data-inline-size-number="${index}" min="8" max="360" step="1" value="${values.size}" aria-label="Grootte in pixels"`
+          )}
         </div>
         <div class="inline-control">
           <label for="field-line-${index}"><span>Regelhoogte</span><span data-inline-line-value="${index}">${values.lineHeight}</span></label>
@@ -2114,7 +2220,10 @@ function buildTextFields(doc) {
         </div>
         <div class="inline-control">
           <label for="field-move-x-${index}"><span>Positie X</span><span data-inline-move-x-value="${index}">${values.moveX}px</span></label>
-          <input id="field-move-x-${index}" type="range" min="-600" max="600" step="1" data-inline-move-x="${index}" value="${values.moveX}">
+          ${rangeWithNumber(
+            `<input id="field-move-x-${index}" type="range" min="-600" max="600" step="1" data-inline-move-x="${index}" value="${values.moveX}">`,
+            `data-inline-move-x-number="${index}" min="-600" max="600" step="1" value="${values.moveX}" aria-label="Positie X in pixels"`
+          )}
           <div class="step-row">
             <button type="button" data-inline-nudge="${index}" data-move-axis="x" data-move-step="-10">-10</button>
             <button type="button" data-inline-nudge="${index}" data-move-axis="x" data-move-step="-1">-1</button>
@@ -2124,7 +2233,10 @@ function buildTextFields(doc) {
         </div>
         <div class="inline-control">
           <label for="field-move-y-${index}"><span>Positie Y</span><span data-inline-move-y-value="${index}">${values.moveY}px</span></label>
-          <input id="field-move-y-${index}" type="range" min="-600" max="600" step="1" data-inline-move-y="${index}" value="${values.moveY}">
+          ${rangeWithNumber(
+            `<input id="field-move-y-${index}" type="range" min="-600" max="600" step="1" data-inline-move-y="${index}" value="${values.moveY}">`,
+            `data-inline-move-y-number="${index}" min="-600" max="600" step="1" value="${values.moveY}" aria-label="Positie Y in pixels"`
+          )}
           <div class="step-row">
             <button type="button" data-inline-nudge="${index}" data-move-axis="y" data-move-step="-10">-10</button>
             <button type="button" data-inline-nudge="${index}" data-move-axis="y" data-move-step="-1">-1</button>
@@ -2201,7 +2313,13 @@ function buildTextFields(doc) {
     });
   });
   textFields.querySelectorAll('[data-inline-size]').forEach((input) => {
-    input.addEventListener('input', () => setTextFontSize(Number(input.dataset.inlineSize), Number(input.value)));
+    const index = Number(input.dataset.inlineSize);
+    bindRangeNumberControls(
+      textFields,
+      `[data-inline-size="${index}"]`,
+      `[data-inline-size-number="${index}"]`,
+      (value) => setTextFontSize(index, value)
+    );
   });
   textFields.querySelectorAll('[data-inline-line]').forEach((input) => {
     input.addEventListener('input', () => setTextLineHeight(Number(input.dataset.inlineLine), Number(input.value)));
@@ -2214,10 +2332,22 @@ function buildTextFields(doc) {
     });
   });
   textFields.querySelectorAll('[data-inline-move-x]').forEach((input) => {
-    input.addEventListener('input', () => setTextMove(Number(input.dataset.inlineMoveX), { x: Number(input.value) }));
+    const index = Number(input.dataset.inlineMoveX);
+    bindRangeNumberControls(
+      textFields,
+      `[data-inline-move-x="${index}"]`,
+      `[data-inline-move-x-number="${index}"]`,
+      (value) => setTextMove(index, { x: value })
+    );
   });
   textFields.querySelectorAll('[data-inline-move-y]').forEach((input) => {
-    input.addEventListener('input', () => setTextMove(Number(input.dataset.inlineMoveY), { y: Number(input.value) }));
+    const index = Number(input.dataset.inlineMoveY);
+    bindRangeNumberControls(
+      textFields,
+      `[data-inline-move-y="${index}"]`,
+      `[data-inline-move-y-number="${index}"]`,
+      (value) => setTextMove(index, { y: value })
+    );
   });
   textFields.querySelectorAll('[data-inline-nudge]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -2479,20 +2609,26 @@ function syncTextCardControls(index) {
   if (!element) return;
   const values = textStyleValues(element);
   const sizeInput = textFields.querySelector(`[data-inline-size="${index}"]`);
+  const sizeNumber = textFields.querySelector(`[data-inline-size-number="${index}"]`);
   const sizeValue = textFields.querySelector(`[data-inline-size-value="${index}"]`);
   const lineInput = textFields.querySelector(`[data-inline-line="${index}"]`);
   const lineValue = textFields.querySelector(`[data-inline-line-value="${index}"]`);
   const moveXInput = textFields.querySelector(`[data-inline-move-x="${index}"]`);
+  const moveXNumber = textFields.querySelector(`[data-inline-move-x-number="${index}"]`);
   const moveXValue = textFields.querySelector(`[data-inline-move-x-value="${index}"]`);
   const moveYInput = textFields.querySelector(`[data-inline-move-y="${index}"]`);
+  const moveYNumber = textFields.querySelector(`[data-inline-move-y-number="${index}"]`);
   const moveYValue = textFields.querySelector(`[data-inline-move-y-value="${index}"]`);
   if (sizeInput) sizeInput.value = String(values.size);
+  if (sizeNumber) sizeNumber.value = String(values.size);
   if (sizeValue) sizeValue.textContent = `${values.size}px`;
   if (lineInput) lineInput.value = String(values.lineHeight);
   if (lineValue) lineValue.textContent = String(values.lineHeight);
   if (moveXInput) moveXInput.value = String(values.moveX);
+  if (moveXNumber) moveXNumber.value = String(values.moveX);
   if (moveXValue) moveXValue.textContent = `${values.moveX}px`;
   if (moveYInput) moveYInput.value = String(values.moveY);
+  if (moveYNumber) moveYNumber.value = String(values.moveY);
   if (moveYValue) moveYValue.textContent = `${values.moveY}px`;
   const alignGroup = textFields.querySelector(`[data-inline-align="${index}"]`);
   if (alignGroup) updateSegmented(alignGroup, values.align, 'align');
@@ -2504,15 +2640,39 @@ function syncSelectedStyleControls(index) {
   if (!element) return;
   const values = textStyleValues(element);
   const fontSizeInput = styleControls.querySelector('#fontSize');
+  const fontSizeNumber = styleControls.querySelector('#fontSizeNumber');
   const fontSizeValue = styleControls.querySelector('#fontSizeValue');
   const lineInput = styleControls.querySelector('#lineHeight');
   const lineValue = styleControls.querySelector('#lineHeightValue');
   if (fontSizeInput) fontSizeInput.value = String(values.size);
+  if (fontSizeNumber) fontSizeNumber.value = String(values.size);
   if (fontSizeValue) fontSizeValue.textContent = `${values.size}px`;
   if (lineInput) lineInput.value = String(values.lineHeight);
   if (lineValue) lineValue.textContent = String(values.lineHeight);
   updateSegmented(styleControls.querySelector('#textAlign'), values.align, 'align');
   syncMoveControls(element);
+  const selectedSizeInput = selectedElementControls.querySelector('#selectedTextSize');
+  const selectedSizeNumber = selectedElementControls.querySelector('#selectedTextSizeNumber');
+  const selectedSizeValue = selectedElementControls.querySelector('#selectedTextSizeValue');
+  const selectedLineInput = selectedElementControls.querySelector('#selectedTextLine');
+  const selectedLineValue = selectedElementControls.querySelector('#selectedTextLineValue');
+  const selectedMoveXInput = selectedElementControls.querySelector('#selectedTextMoveX');
+  const selectedMoveXNumber = selectedElementControls.querySelector('#selectedTextMoveXNumber');
+  const selectedMoveXValue = selectedElementControls.querySelector('#selectedTextMoveXValue');
+  const selectedMoveYInput = selectedElementControls.querySelector('#selectedTextMoveY');
+  const selectedMoveYNumber = selectedElementControls.querySelector('#selectedTextMoveYNumber');
+  const selectedMoveYValue = selectedElementControls.querySelector('#selectedTextMoveYValue');
+  if (selectedSizeInput) selectedSizeInput.value = String(values.size);
+  if (selectedSizeNumber) selectedSizeNumber.value = String(values.size);
+  if (selectedSizeValue) selectedSizeValue.textContent = `${values.size}px`;
+  if (selectedLineInput) selectedLineInput.value = String(values.lineHeight);
+  if (selectedLineValue) selectedLineValue.textContent = String(values.lineHeight);
+  if (selectedMoveXInput) selectedMoveXInput.value = String(values.moveX);
+  if (selectedMoveXNumber) selectedMoveXNumber.value = String(values.moveX);
+  if (selectedMoveXValue) selectedMoveXValue.textContent = `${values.moveX}px`;
+  if (selectedMoveYInput) selectedMoveYInput.value = String(values.moveY);
+  if (selectedMoveYNumber) selectedMoveYNumber.value = String(values.moveY);
+  if (selectedMoveYValue) selectedMoveYValue.textContent = `${values.moveY}px`;
 }
 
 function setTextVisibility(element, visible) {
@@ -3710,7 +3870,10 @@ function buildStyleControls() {
     </div>
     <div class="control-row">
       <label for="fontSize"><span>Tekstgrootte</span><span id="fontSizeValue">${size}px</span></label>
-      <input id="fontSize" type="range" min="8" max="360" step="1" value="${size}">
+      ${rangeWithNumber(
+        `<input id="fontSize" type="range" min="8" max="360" step="1" value="${size}">`,
+        `id="fontSizeNumber" min="8" max="360" step="1" value="${size}" aria-label="Tekstgrootte in pixels"`
+      )}
     </div>
     <div class="control-row">
       <label for="lineHeight"><span>Regelhoogte</span><span id="lineHeightValue">${lineHeight}</span></label>
@@ -3734,7 +3897,10 @@ function buildStyleControls() {
     </div>
     <div class="control-row">
       <label for="textMoveX"><span>Positie X</span><span id="textMoveXValue">${moveX}px</span></label>
-      <input id="textMoveX" type="range" min="-600" max="600" step="1" value="${moveX}">
+      ${rangeWithNumber(
+        `<input id="textMoveX" type="range" min="-600" max="600" step="1" value="${moveX}">`,
+        `id="textMoveXNumber" min="-600" max="600" step="1" value="${moveX}" aria-label="Positie X in pixels"`
+      )}
       <div class="step-row">
         <button type="button" data-move-axis="x" data-move-step="-10">-10</button>
         <button type="button" data-move-axis="x" data-move-step="-1">-1</button>
@@ -3744,7 +3910,10 @@ function buildStyleControls() {
     </div>
     <div class="control-row">
       <label for="textMoveY"><span>Positie Y</span><span id="textMoveYValue">${moveY}px</span></label>
-      <input id="textMoveY" type="range" min="-600" max="600" step="1" value="${moveY}">
+      ${rangeWithNumber(
+        `<input id="textMoveY" type="range" min="-600" max="600" step="1" value="${moveY}">`,
+        `id="textMoveYNumber" min="-600" max="600" step="1" value="${moveY}" aria-label="Positie Y in pixels"`
+      )}
       <div class="step-row">
         <button type="button" data-move-axis="y" data-move-step="-10">-10</button>
         <button type="button" data-move-axis="y" data-move-step="-1">-1</button>
@@ -3761,8 +3930,8 @@ function buildStyleControls() {
     buildStyleControls();
   });
 
-  styleControls.querySelector('#fontSize').addEventListener('input', (event) => {
-    setTextFontSize(state.selectedField, Number(event.target.value));
+  bindRangeNumberControls(styleControls, '#fontSize', '#fontSizeNumber', (value) => {
+    setTextFontSize(state.selectedField, value);
   });
 
   styleControls.querySelector('#lineHeight').addEventListener('input', (event) => {
@@ -3782,11 +3951,11 @@ function buildStyleControls() {
     setTextAlign(state.selectedField, button.dataset.align);
   });
   updateSegmented(styleControls.querySelector('#textAlign'), align, 'align');
-  styleControls.querySelector('#textMoveX').addEventListener('input', (event) => {
-    setTextMove(state.selectedField, { x: Number(event.target.value) });
+  bindRangeNumberControls(styleControls, '#textMoveX', '#textMoveXNumber', (value) => {
+    setTextMove(state.selectedField, { x: value });
   });
-  styleControls.querySelector('#textMoveY').addEventListener('input', (event) => {
-    setTextMove(state.selectedField, { y: Number(event.target.value) });
+  bindRangeNumberControls(styleControls, '#textMoveY', '#textMoveYNumber', (value) => {
+    setTextMove(state.selectedField, { y: value });
   });
   styleControls.querySelectorAll('[data-move-axis]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -3863,11 +4032,15 @@ function syncMoveControls(element) {
   const x = Number(element.dataset.generatorMoveX || 0);
   const y = Number(element.dataset.generatorMoveY || 0);
   const xInput = styleControls.querySelector('#textMoveX');
+  const xNumber = styleControls.querySelector('#textMoveXNumber');
   const yInput = styleControls.querySelector('#textMoveY');
+  const yNumber = styleControls.querySelector('#textMoveYNumber');
   const xValue = styleControls.querySelector('#textMoveXValue');
   const yValue = styleControls.querySelector('#textMoveYValue');
   if (xInput) xInput.value = String(x);
+  if (xNumber) xNumber.value = String(x);
   if (yInput) yInput.value = String(y);
+  if (yNumber) yNumber.value = String(y);
   if (xValue) xValue.textContent = `${x}px`;
   if (yValue) yValue.textContent = `${y}px`;
 }

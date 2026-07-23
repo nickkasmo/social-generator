@@ -579,6 +579,11 @@
       return { s: this._view.s, x: this._view.x, y: this._view.y };
     }
 
+    getImageValue() {
+      if (!this._userUrl) return null;
+      return { u: this._userUrl, s: this._view.s, x: this._view.x, y: this._view.y };
+    }
+
     setView(next) {
       this._view = {
         s: Number.isFinite(next && next.s) ? clampS(next.s) : this._view.s,

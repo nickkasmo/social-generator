@@ -142,3 +142,39 @@ Regenereren kan met:
 ```bash
 node scripts/generate-divtag-templates.js
 ```
+
+## Templates Controleren
+
+Gebruik de template-audit om alle merken, layouts en formaten te controleren:
+
+```bash
+npm run audit:templates
+```
+
+De audit schrijft een rapport naar:
+
+```text
+reports/template-audit.md
+reports/template-audit.json
+```
+
+Veilige automatische fixes, zoals expliciete metadata voor full-bleed templatefoto's:
+
+```bash
+npm run audit:templates:fix
+```
+
+Voor CI of een harde kwaliteitscheck:
+
+```bash
+npm run audit:templates:strict
+```
+
+De belangrijkste checks zijn:
+
+- ontbrekende templatebestanden
+- verkeerd canvasformaat
+- tekstlagen zonder `data-generator-text`
+- image-slots zonder stabiele `id`
+- verwarring tussen contentfoto, template-achtergrondfoto en extra achtergrondslot
+- verschillen in laag-aantallen tussen formaten

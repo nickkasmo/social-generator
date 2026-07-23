@@ -5,7 +5,10 @@
   "main": "dev-server.js",
   "scripts": {
     "start": "node dev-server.js",
-    "check": "node --check dev-server.js && node --check tool.js && node --check image-slot.js && node --check lib/aiFill.js && node --check api/ai-fill.js && node --check api/health.js"
+    "check": "node --check dev-server.js && node --check tool.js && node --check image-slot.js && node --check lib/aiFill.js && node --check api/ai-fill.js && node --check api/health.js && node --check scripts/audit-templates.js",
+    "audit:templates": "node scripts/audit-templates.js --no-fail",
+    "audit:templates:strict": "node scripts/audit-templates.js",
+    "audit:templates:fix": "node scripts/audit-templates.js --fix --no-fail"
   },
   "keywords": [],
   "author": "",

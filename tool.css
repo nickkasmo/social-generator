@@ -878,6 +878,33 @@ select {
   accent-color: var(--color-rust);
 }
 
+.range-with-number {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  gap: 8px;
+  align-items: center;
+}
+
+.range-with-number input[type="range"] {
+  width: 100%;
+}
+
+.manual-value-input {
+  width: 76px;
+  min-height: 34px;
+  border: 1px solid var(--color-stone);
+  border-radius: 6px;
+  background: var(--color-offwhite);
+  color: var(--color-dark);
+  padding: 0 8px;
+  font: 700 12px/1 var(--font-mono);
+}
+
+.manual-value-input:focus {
+  border-color: var(--color-rust);
+  outline: 2px solid rgba(168,84,60,.18);
+}
+
 .compact-segmented {
   grid-template-columns: repeat(3, 1fr);
 }
